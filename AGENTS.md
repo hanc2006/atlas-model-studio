@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Atlas architecture
+- Keep Atlas demo fixtures and pure validation/transfer helpers in `src/lib/atlas.ts`, so rules are independently testable.
+- Use a per-mounted-workspace Zustand vanilla store with React context in `src/lib/atlas-store.ts`, not a module singleton or persistent browser storage, to avoid shared SSR state and retain session-only demo behavior.
+- Keep workspace and dialog presentation in `src/components/atlas`; use the router's URL search state for shareable model/filter selections.
+- All remote operations are explicitly simulated and browser-local; no SSH or provider requests are made by this prototype.
+- Use semantic design tokens in `src/styles.css` for Atlas surfaces and status colors to keep the workspace and dialogs consistent.
