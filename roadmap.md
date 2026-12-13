@@ -1,5 +1,5 @@
-# Bulk selection refinements
-- [x] Reorder the search total before availability.
-- [x] Keep Clear open and display action-specific counts without a selected-total label.
-- [x] Differentiate installed and available selected borders.
-- [x] Verify desktop and phone behavior and run tests.
+# Header cleanup
+- [x] Remove selected dashboard labels and library controls.
+- [x] Move Recipes with its total into the application menu.
+- [x] Move catalog refresh beside the server selector.
+- [x] Verify desktop and phone layout, menu navigation, and refresh.

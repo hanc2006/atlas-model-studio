@@ -26,7 +26,6 @@ import {
   Settings,
   FileJson,
   Terminal,
-  TriangleAlert,
   Workflow,
   ArrowRight,
   Trash2,
@@ -88,7 +87,6 @@ function AtlasWorkspace() {
   const [remove, setRemove] = useAtlasState("remove");
   const [bulkRemove, setBulkRemove] = useAtlasState("bulkRemove");
   const [job, setJob] = useAtlasState("job");
-  const [logs] = useAtlasState("logs");
   const model = models.find((m) => m.id === search.model) ?? models[0]!;
   const pod = pods.find((p) => p.id === podId) ?? pods[0];
   const media = ["All", "Image", "Video"].includes(search.media ?? "") ? search.media! : "All";
@@ -184,6 +182,15 @@ function AtlasWorkspace() {
             {pod?.name ?? "Select server"}
             <ChevronDown size={13} />
           </Btn>
+          <Btn
+            aria-label="Sync catalogs"
+            onClick={() => {
+              setNotice(`Demo catalog sync: ${demo.describeSync(syncCatalog(store))}.`);
+              setDialog("logs");
+            }}
+          >
+            <RefreshCw size={15} />
+          </Btn>
           <span className="header-separator" />
           <Btn onClick={() => setDialog("comfy")}>
             <span className="dot" />
@@ -199,6 +206,7 @@ function AtlasWorkspace() {
                 {[
                   ["settings", "Application configuration", Settings],
                   ["sources", "Manage sources", Layers],
+                  ["recipes", "Recipes", Box],
                   ["server", "Add / switch server", Server],
                   ["setup", "Update / setup ComfyUI", Terminal],
                   ["export", "Export JSON", FileJson],
@@ -215,6 +223,7 @@ function AtlasWorkspace() {
                     >
                       <I size={16} />
                       {String(label)}
+                      {id === "recipes" && <Badge>{recipes.length}</Badge>}
                     </button>
                   );
                 })}
@@ -226,23 +235,10 @@ function AtlasWorkspace() {
       <main className="atlas-main">
         <div className="page-heading">
           <div>
-            <div className="eyebrow">YOUR CREATIVE INFRASTRUCTURE</div>
             <h1>
               Server & model dashboard<span className="heading-dot">.</span>
             </h1>
             <p>Everything you need. One workspace.</p>
-          </div>
-          <div className="page-heading-right">
-            <span className="live-label">
-              <span className="dot" />
-              Demo server connected
-            </span>
-            <Btn
-              aria-label="Refresh workspace"
-              onClick={() => setNotice("Demo server refreshed. All systems healthy.")}
-            >
-              <RefreshCw size={15} />
-            </Btn>
           </div>
         </div>
         <section className="overview-grid" aria-label="Server overview">
@@ -360,27 +356,6 @@ function AtlasWorkspace() {
             <Layers size={18} />
             <h2>Model library</h2>
             <Badge>{models.length} base models</Badge>
-          </div>
-          <div>
-            <Btn tone="ghost" onClick={() => setDialog("logs")}>
-              <TriangleAlert size={14} />
-              <span className="warning-text">
-                {logs.filter((l) => l.status !== "Imported").length} skipped
-              </span>
-            </Btn>
-            <Btn onClick={() => setDialog("recipes")}>
-              <Box size={15} />
-              Recipes<Badge>{recipes.length}</Badge>
-            </Btn>
-            <Btn
-              aria-label="Sync catalogs"
-              onClick={() => {
-                setNotice(`Demo catalog sync: ${demo.describeSync(syncCatalog(store))}.`);
-                setDialog("logs");
-              }}
-            >
-              <RefreshCw size={15} />
-            </Btn>
           </div>
         </div>
         <section className={`library ${collapsed ? "rail-collapsed" : ""}`}>
