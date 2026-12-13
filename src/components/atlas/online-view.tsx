@@ -66,7 +66,7 @@ function TriggerWord({ word }: { word: string }) {
 const sites = ["All sites", "Hugging Face", "Civitai"];
 const types = ["All types", ...online.onlineTypes];
 const symbol = (type: string) => (type === "Checkpoints" ? "CK" : type === "LoRAs" ? "LR" : "WF");
-const siteName = (site: online.OnlineSite) => (site === "civitai" ? "CIVITAI" : "HUGGING FACE");
+const siteName = (site: online.OnlineSite) => (site === "civitai" ? "CV" : "HF");
 const fileKey = (f: online.OnlineFile) => `${f.version}/${f.path}`;
 type Start = (
   title: string,
@@ -365,7 +365,7 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
           <div className={`asset-grid online-grid ${view === "list" ? "list-view" : ""}`}>
             {results.map((r) => {
               const status = online.onlineStatus(r, sources, server, assets);
-              const size = r.files.find((f) => f.primary)?.size ?? 0;
+              const size = r.files.find((f) => f.primary)?.size || r.files.find((f) => f.size > 0)?.size || 0;
               return (
                 <article
                   key={r.key}
@@ -393,8 +393,9 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
                     </div>
                     <div className="asset-card-copy">
                       <h4 title={r.name}>{r.name}</h4>
+                      <div className="online-card-meta">
                       <span className="asset-repo online-origin">
-                        <span>{r.author || "unknown"}</span>
+                        {view === "grid" && <span>{r.author || "unknown"}</span>}
                         <Badge tone={r.site === "civitai" ? "purple" : "warning"}>
                           {siteName(r.site)}
                         </Badge>
@@ -404,13 +405,14 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
                           {r.tasks.map((task) => <Badge key={task}>{task}</Badge>)}
                         </div>
                       )}
-                      <p>{r.description || r.tags.join(" · ")}</p>
+                      </div>
+                      {view === "grid" && <p>{r.description || r.tags.join(" · ")}</p>}
                     </div>
                   </div>
                   <footer>
                     <span>
                       <code className="online-stats">
-                        {size > 0 && <span>{demo.formatSize(size)}</span>}
+                        {view === "grid" && size > 0 && <span>{demo.formatSize(size)}</span>}
                         <span title={`${r.downloads.toLocaleString("en-US")} downloads`}>
                           <ArrowDown size={9} aria-hidden />
                           {online.compactCount(r.downloads)}
@@ -429,7 +431,8 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
                       <span className="online-card-actions">
                         {status.inCatalog && <Badge tone="blue">IN CATALOG</Badge>}
                         <Btn
-                          tone="ghost"
+                          tone={view === "list" ? "primary" : "ghost"}
+                          className="online-download"
                           aria-label={`Smart Download ${r.name}`}
                           disabled={busy !== ""}
                           onClick={() => void smart(r)}
@@ -439,7 +442,7 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
                           ) : (
                             <Download size={14} />
                           )}
-                          Download
+                          {view === "list" && size > 0 ? demo.formatSize(size) : "Download"}
                         </Btn>
                       </span>
                     )}

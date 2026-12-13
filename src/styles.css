@@ -3018,6 +3018,44 @@ progress::-webkit-progress-value {
 .list-view .asset-card.online-card {
   grid-template-columns: minmax(0, 1fr) auto;
 }
+.list-view .online-card .online-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.list-view .online-card .online-task-labels {
+  margin-top: 0;
+}
+.list-view .online-card .online-origin .atlas-badge {
+  font-size: 8px;
+  padding: 2px 4px;
+}
+.list-view .online-card h4 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.list-view .online-card .online-download {
+  border: 1px solid var(--primary);
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
+  color: var(--primary);
+  border-radius: 5px;
+  min-height: 26px;
+  padding: 4px 7px;
+  font-size: 10px;
+}
+@media (max-width: 600px) {
+  .list-view .asset-card.online-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .list-view .online-card footer {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: flex-end;
+  }
+}
 .online-more {
   display: flex;
   justify-content: center;
