@@ -396,10 +396,10 @@ function AtlasWorkspace() {
             <button
               className="summary-link overview-footer"
               onClick={() => {
-                setDialog("setup");
+                setDialog("install");
               }}
             >
-              Manage environment
+              Manage Models
               <ArrowRight size={13} />
             </button>
           </article>

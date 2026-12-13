@@ -208,7 +208,7 @@ export function AtlasDialogs(p: Props) {
     return (
       <Modal title="Install model" eyebrow="BASE MODELS" close={close}
         description="Choose a base model to install in this demo session. No remote files are changed.">
-        <div className="install-model-list">
+        <div className="modal-body install-model-list">
           {models.filter((m) => !m.installed).map((m) => (
             <div className="install-model-row" key={m.id}>
               <div><strong>{m.name} {m.version}</strong><p>{m.media} · {m.size} GB</p></div>
