@@ -2247,101 +2247,50 @@ progress::-webkit-progress-value {
 .terminal-log > span {
   color: var(--muted-foreground);
 }
-.mock-window {
-  margin: 20px;
-  resize: both;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  min-width: 250px;
-  max-width: calc(100% - 40px);
-  min-height: 400px;
-  background: var(--background);
-}
-.mock-window.maximized {
-  margin: 0;
-  max-width: 100%;
-  height: 65dvh;
-  resize: none;
-  border-radius: 0;
-}
-.mock-titlebar {
+.comfy-panel {
+  position: fixed;
+  inset: 76px 24px 24px;
+  z-index: 40;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px;
-  border-bottom: 1px solid var(--border);
-  background: var(--secondary);
-  cursor: grab;
-  touch-action: none;
-}
-.mock-titlebar > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-}
-.mock-canvas {
-  min-height: 350px;
-  display: flex;
-  gap: 15px;
-  padding: 50px 20px;
-  align-items: center;
-  flex-wrap: wrap;
-  background-image: radial-gradient(var(--border) 1px, transparent 1px);
-  background-size: 18px 18px;
-}
-.mock-node {
-  width: 155px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 8px 25px var(--overlay);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  box-shadow: var(--shadow);
 }
-.mock-node header {
-  background: color-mix(in oklch, var(--primary) 13%, var(--secondary));
-  padding: 10px;
-  font-size: 10px;
+.comfy-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--card);
   border-bottom: 1px solid var(--border);
 }
-.mock-node p {
-  font-size: 9px;
-  padding: 12px;
-  color: var(--muted-foreground);
-  line-height: 1.8;
-  overflow-wrap: anywhere;
-}
-.mock-node > span {
+.comfy-panel-header strong { font-size: 13px; }
+.comfy-panel-controls { display: flex; gap: 6px; }
+.comfy-panel-controls .atlas-btn { width: 32px; padding: 0; }
+.comfy-panel-content {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  font-size: 8px;
+  flex-direction: column;
+}
+.comfy-panel-content[hidden] { display: none; }
+.comfy-panel iframe { width: 100%; flex: 1; min-height: 0; border: 0; background: var(--background); }
+.comfy-panel-content p {
+  padding: 7px 14px;
+  font-size: 10px;
   color: var(--muted-foreground);
-}
-.mock-node i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--purple);
-}
-.mock-node.preview > svg {
-  display: block;
-  margin: 25px auto 0;
-  color: var(--subtle);
-}
-.mock-bottom {
-  padding: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   border-top: 1px solid var(--border);
-  gap: 10px;
 }
-.mock-bottom > span {
-  font-size: 9px;
-  color: var(--subtle);
+.comfy-panel.is-minimized { inset: auto 24px 24px auto; width: 280px; }
+.comfy-panel-content p a { color: var(--primary); text-decoration: underline; }
+.comfy-panel.is-minimized .comfy-panel-header { border-bottom: 0; }
+@media (max-width: 640px) {
+  .comfy-panel { inset: 76px 8px 8px; }
+  .comfy-panel.is-minimized { inset: auto 8px 8px auto; max-width: calc(100vw - 16px); }
 }
 @media (min-width: 1440px) {
   .library {
@@ -2755,13 +2704,6 @@ progress::-webkit-progress-value {
   }
   .log-list article > div {
     align-items: flex-start;
-  }
-  .mock-window {
-    margin: 10px;
-    max-width: calc(100% - 20px);
-  }
-  .mock-bottom {
-    flex-wrap: wrap;
   }
   .progress-title {
     gap: 10px;

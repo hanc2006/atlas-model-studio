@@ -12,7 +12,6 @@ export type DialogKind =
   | "setup"
   | "export"
   | "progress"
-  | "comfy"
   | null;
 export type Job = { title: string; ids: string[]; modelId: string | null };
 export type DialogState = {
@@ -35,9 +34,6 @@ export type DialogState = {
   done: boolean;
   recipe: demo.Recipe;
   deleting: string | null;
-  max: boolean;
-  pos: { x: number; y: number };
-  drag: { x: number; y: number; px: number; py: number } | null;
 };
 /** Each server has exactly one catalog; servers without a saved one use the default sources. */
 export const sourcesFor = (s: { catalogs: Record<string, demo.Source[]>; podId: string }) =>
@@ -74,9 +70,6 @@ function dialogDefaults(
     done: false,
     recipe: state.edit ?? { id: "", name: "", parent: "H3", description: "", files: "", nodes: "" },
     deleting: null,
-    max: false,
-    pos: { x: 0, y: 0 },
-    drag: null,
   };
 }
 export type AtlasState = {
@@ -87,6 +80,7 @@ export type AtlasState = {
   settings: demo.Settings;
   podId: string;
   dialog: DialogKind;
+  comfyPanel: "closed" | "open" | "minimized";
   menu: boolean;
   selected: string[];
   selectionOpen: boolean;
@@ -121,6 +115,7 @@ export function createAtlasStore() {
     settings: demo.settings,
     podId: "pod4",
     dialog: null,
+    comfyPanel: "closed",
     menu: false,
     selected: [],
     selectionOpen: false,

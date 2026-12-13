@@ -11,11 +11,6 @@ import {
   HardDrive,
   Terminal,
   Layers,
-  Maximize2,
-  Minimize2,
-  Grip,
-  Image,
-  Play,
 } from "lucide-react";
 import * as demo from "@/lib/atlas";
 import {
@@ -69,9 +64,6 @@ export function AtlasDialogs(p: Props) {
   const [done, setDone] = useAtlasDialogState("done");
   const [recipe, setRecipe] = useAtlasDialogState("recipe");
   const [deleting, setDeleting] = useAtlasDialogState("deleting");
-  const [max, setMax] = useAtlasDialogState("max");
-  const [pos, setPos] = useAtlasDialogState("pos");
-  const [drag, setDrag] = useAtlasDialogState("drag");
   const [logs, setLogs] = useAtlasState("logs");
   const [, setSettingsTab] = useAtlasState("settingsTab");
   useEffect(() => {
@@ -1013,97 +1005,6 @@ export function AtlasDialogs(p: Props) {
               Cancel download
             </Btn>
           )}
-        </div>
-      </Modal>
-    );
-  if (p.dialog === "comfy")
-    return (
-      <Modal
-        title="ComfyUI"
-        eyebrow="INTEGRATED VIEWPORT · MOCK"
-        description="A visual preview only. No remote instance or generation service is connected."
-        wide
-        close={close}
-      >
-        <div
-          className={`mock-window ${max ? "maximized" : ""}`}
-          style={max ? {} : { transform: `translate(${pos.x}px, ${pos.y}px)` }}
-        >
-          <div
-            className="mock-titlebar"
-            onPointerDown={(e) => {
-              if ((e.target as HTMLElement).closest("button")) return;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              setDrag({ x: e.clientX, y: e.clientY, px: pos.x, py: pos.y });
-            }}
-            onPointerMove={(e) => {
-              if (drag && !max)
-                setPos({
-                  x: Math.max(-100, Math.min(100, drag.px + e.clientX - drag.x)),
-                  y: Math.max(-80, Math.min(80, drag.py + e.clientY - drag.y)),
-                });
-            }}
-            onPointerUp={() => setDrag(null)}
-          >
-            <span>
-              <Grip size={15} />
-              Untitled workflow<Badge>MOCK</Badge>
-            </span>
-            <Btn
-              aria-label={max ? "Restore viewport" : "Maximize viewport"}
-              onClick={() => setMax(!max)}
-            >
-              {max ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-            </Btn>
-          </div>
-          <div className="mock-canvas">
-            <div className="mock-node">
-              <header>Load checkpoint</header>
-              <p>qwen_image_2.1.safetensors</p>
-              <span>
-                MODEL <i />
-              </span>
-              <span>
-                VAE <i />
-              </span>
-            </div>
-            <div className="mock-node">
-              <header>Text prompt</header>
-              <p>A quiet landscape, soft evening light, cinematic tones.</p>
-              <span>
-                CONDITIONING <i />
-              </span>
-            </div>
-            <div className="mock-node">
-              <header>Sampler</header>
-              <p>
-                steps: 20
-                <br />
-                cfg: 7.0
-                <br />
-                sampler: euler
-              </p>
-              <span>
-                LATENT <i />
-              </span>
-            </div>
-            <div className="mock-node preview">
-              <header>Image preview</header>
-              <Image size={40} />
-              <p>No image generated</p>
-            </div>
-          </div>
-          <footer className="mock-bottom">
-            <span>Drag the title bar · resize the corner</span>
-            <Btn
-              onClick={() =>
-                p.notice("Generation is not connected. This is a mock ComfyUI viewport.")
-              }
-            >
-              <Play size={13} />
-              Queue prompt (demo)
-            </Btn>
-          </footer>
         </div>
       </Modal>
     );

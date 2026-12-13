@@ -42,6 +42,7 @@ import {
 import * as demo from "@/lib/atlas";
 import { Btn, Badge, Modal } from "./shared";
 import { AtlasDialogs } from "./dialogs";
+import { ComfyPanel } from "./comfy-panel";
 import {
   AtlasStoreContext,
   createAtlasStore,
@@ -77,6 +78,7 @@ function AtlasWorkspace() {
   const [settings, setSettings] = useAtlasState("settings");
   const [podId, setPodId] = useAtlasState("podId");
   const [dialog, setDialog] = useAtlasState("dialog");
+  const [comfyPanel, setComfyPanel] = useAtlasState("comfyPanel");
   const [menu, setMenu] = useAtlasState("menu");
   const [selected, setSelected] = useAtlasState("selected");
   const [selectionOpen, setSelectionOpen] = useAtlasState("selectionOpen");
@@ -205,7 +207,7 @@ function AtlasWorkspace() {
             <RefreshCw size={15} />
           </Btn>
           <span className="header-separator" />
-          <Btn onClick={() => setDialog("comfy")}>
+          <Btn onClick={() => setComfyPanel("open")}>
             <span className="dot" />
             ComfyUI
             <ArrowUpRight size={14} />
@@ -315,7 +317,7 @@ function AtlasWorkspace() {
             </div>
             <h2 className="revision">
               c21722a
-              <Btn aria-label="Open ComfyUI" tone="ghost" onClick={() => setDialog("comfy")}>
+              <Btn aria-label="Open ComfyUI" tone="ghost" onClick={() => setComfyPanel("open")}>
                 <ArrowUpRight size={16} />
               </Btn>
             </h2>
@@ -812,6 +814,7 @@ function AtlasWorkspace() {
           </div>
         </Modal>
       )}
+      {hydrated && comfyPanel !== "closed" && <ComfyPanel />}
       {hydrated && dialog && (
         <AtlasDialogs
           key={dialog}
