@@ -22,7 +22,13 @@ import { Btn, Badge, Field, Modal } from "./shared";
 
 const REPO_URL = /^https:\/\/(huggingface\.co|github\.com)\/[^\s/]+/;
 const provider = (repo: string) =>
-  repo.includes("github.com") ? "GH" : repo.includes("huggingface.co") ? "HF" : "?";
+  repo.includes("github.com")
+    ? "GH"
+    : repo.includes("huggingface.co")
+      ? "HF"
+      : repo.includes("civitai.com")
+        ? "CV"
+        : "?";
 const providerTone = (repo: string) =>
   provider(repo) === "GH" ? "success" : provider(repo) === "HF" ? "blue" : "neutral";
 const lists = (x: { types?: string[]; models?: string[] }) => ({

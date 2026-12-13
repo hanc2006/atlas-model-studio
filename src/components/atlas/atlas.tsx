@@ -42,6 +42,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Btn, Badge, Modal } from "./shared";
 import { AtlasDialogs } from "./dialogs";
 import { ComfyPanel } from "./comfy-panel";
+import { OnlineView } from "./online-view";
 import {
   AtlasStoreContext,
   createAtlasStore,
@@ -50,6 +51,7 @@ import {
   syncCatalog,
   replaceCatalogs,
   installAssets,
+  installFiles,
   uninstallAsset,
   uninstallAssets,
   type DialogKind,
@@ -113,13 +115,20 @@ function AtlasWorkspace() {
     setSelected([]);
     setSelectionOpen(false);
   };
-  const start = (title: string, ids: string[], modelId: string | null = null) => {
-    setJob({ title, ids, modelId });
+  const tab = search.tab === "online" ? "online" : "catalog";
+  const start = (
+    title: string,
+    ids: string[],
+    modelId: string | null = null,
+    files: demo.RemoteFile[] = [],
+  ) => {
+    setJob({ title, ids, modelId, files });
     setDialog("progress");
   };
   const complete = () => {
     if (job) {
       installAssets(store, job.ids);
+      installFiles(store, job.files);
       if (job.modelId)
         setModels((prev) =>
           prev.map((m) => (m.id === job.modelId ? { ...m, installed: true } : m)),
@@ -476,7 +485,24 @@ function AtlasWorkspace() {
                 </p>
               </div>
             </header>
-            {model.installed ? (
+            {model.installed && (
+              <div className="view-tabs" role="tablist" aria-label="Asset views">
+                {(["catalog", "online"] as const).map((value) => (
+                  <button
+                    key={value}
+                    role="tab"
+                    aria-selected={tab === value}
+                    className={tab === value ? "active" : ""}
+                    onClick={() => update({ tab: value })}
+                  >
+                    {value === "catalog" ? "Catalog" : "Online"}
+                  </button>
+                ))}
+              </div>
+            )}
+            {model.installed && tab === "online" ? (
+              <OnlineView model={model} start={start} />
+            ) : model.installed ? (
               <>
                 <div className="asset-toolbar">
                   <div className="search-box asset-search">
@@ -713,7 +739,7 @@ function AtlasWorkspace() {
           </span>
         </footer>
       </main>
-      {model.installed && selectionOpen && selection.hasSelection && !dialog && !remove && bulkRemove.length === 0 && (
+      {model.installed && tab === "catalog" && selectionOpen && selection.hasSelection && !dialog && !remove && bulkRemove.length === 0 && (
         <div className="asset-action-bar" role="region" aria-label="Selected asset actions">
           <Btn
             tone="ghost"

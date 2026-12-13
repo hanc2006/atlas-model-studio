@@ -1,3 +1,9 @@
+# Online asset search
+- [x] Catalog / Online tabs above the asset view.
+- [x] Live unified Hugging Face + Civitai search filtered by base model, type and site.
+- [x] Detail panel with files, Smart Download and file-only Add source to catalog.
+- [x] Verified real searches, detail panel, Smart Download and Add source on desktop and phone; 43 tests pass.
+
 # Asset card restyle
 - [x] Clean up the installed model sidebar, add asset stats and the header Install model action; filtering and installation verified at desktop and phone sizes, with 34 tests passing.
 - [x] Align card contents, enable whole-card selection, and move External beneath the icon; verified at 1280px, 1783px, and 390px with all 32 tests passing.

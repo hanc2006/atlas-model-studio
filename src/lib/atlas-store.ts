@@ -14,7 +14,13 @@ export type DialogKind =
   | "progress"
   | "install"
   | null;
-export type Job = { title: string; ids: string[]; modelId: string | null };
+/** `files` are server files a job writes directly, used for downloads from Online search. */
+export type Job = {
+  title: string;
+  ids: string[];
+  modelId: string | null;
+  files: demo.RemoteFile[];
+};
 export type DialogState = {
   tab: string;
   group: string;
@@ -104,6 +110,10 @@ export type AtlasState = {
   serverFiles: Record<string, demo.RemoteFile[]>;
   ui: DialogState;
   settingsTab: string;
+  /** Online detail panel: chosen file, whether a download is also tracked, pending confirmation. */
+  onlineFile: string;
+  onlineTrack: boolean;
+  onlineConfirm: boolean;
 };
 export function createAtlasStore() {
   const cache = demo.syncSources(demo.defaultSources, {}).cache;
@@ -135,6 +145,9 @@ export function createAtlasStore() {
     job: null,
     logs: initial.logs,
     settingsTab: "Installation",
+    onlineFile: "",
+    onlineTrack: true,
+    onlineConfirm: false,
     ui: dialogDefaults(
       { settings: demo.settings, pods: demo.pods, podId: "pod4", edit: null, catalogs: {} },
       null,
@@ -187,6 +200,50 @@ export function installAssets(store: AtlasStore, ids: string[]) {
         files.push({ path: demo.installPath(a), size: a.mb });
     return { serverFiles: { ...s.serverFiles, [s.podId]: files } };
   });
+}
+const fileName = (path: string) => path.split("/").pop() ?? path;
+/** Writes files to the server scan, skipping names that are already there. */
+export function installFiles(store: AtlasStore, files: demo.RemoteFile[]) {
+  if (!files.length) return;
+  store.setState((s) => {
+    const current = filesFor(s);
+    const names = new Set(current.map((f) => fileName(f.path)));
+    return {
+      serverFiles: {
+        ...s.serverFiles,
+        [s.podId]: [...current, ...files.filter((f) => !names.has(fileName(f.path)))],
+      },
+    };
+  });
+}
+/**
+ * Saves sources that list one more remote file and records that file in the fetch cache, so the
+ * derived catalog can resolve it without fetching the repository.
+ */
+export function addCatalogFile(
+  store: AtlasStore,
+  sources: demo.Source[],
+  repo: string,
+  commit: string,
+  file: demo.RemoteFile,
+) {
+  store.setState((s) => {
+    const key = demo.repoKey(repo);
+    const cached = s.cache[key];
+    const files = cached?.files ?? [];
+    return {
+      catalogs: { ...s.catalogs, [s.podId]: sources },
+      cache: {
+        ...s.cache,
+        [key]: {
+          commit: cached?.commit || commit || "online",
+          files: files.some((f) => f.path === file.path) ? files : [...files, file],
+        },
+      },
+    };
+  });
+  const s = store.getState();
+  store.setState({ logs: demo.buildCatalog(sourcesFor(s), s.cache, filesFor(s), s.models).logs });
 }
 export function uninstallAsset(store: AtlasStore, asset: demo.Asset) {
   uninstallAssets(store, [asset]);

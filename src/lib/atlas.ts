@@ -286,7 +286,9 @@ export function repoKey(repo: string) {
     .replace(/\/+$/, "");
 }
 export function repoLabel(repo: string) {
-  return repoKey(repo).replace(/^https:\/\/[^/]+\//, "");
+  return repoKey(repo)
+    .replace(/^https:\/\/civitai\.com\/models\//, "civitai.com/")
+    .replace(/^https:\/\/[^/]+\//, "");
 }
 export function validateSource(input: unknown): Source {
   if (!input || typeof input !== "object" || Array.isArray(input))
@@ -296,7 +298,10 @@ export function validateSource(input: unknown): Source {
   const repo = d["repo"];
   const entries = d["assets"];
   if (typeof name !== "string" || !name.trim()) throw Error('Add a source "name".');
-  if (typeof repo !== "string" || !/^https:\/\/(huggingface\.co|github\.com)\/[^\s/]+/.test(repo))
+  if (
+    typeof repo !== "string" ||
+    !/^https:\/\/(huggingface\.co|github\.com|civitai\.com\/models)\/[^\s/]+/.test(repo)
+  )
     throw Error('"repo" must be a Hugging Face or GitHub HTTPS URL.');
   if (entries !== undefined && !Array.isArray(entries))
     throw Error('"assets" must be a list of rules.');
@@ -326,6 +331,9 @@ export function validateSource(input: unknown): Source {
       throw Error(`${at} needs a "path" (a folder or a file).`);
     return { path, ...lists(e, `${at}.`) };
   });
+  // Civitai is not a git repository: it can only contribute single files, added from Online search.
+  if (repo.startsWith("https://civitai.com/") && (!assets.length || assets.some((e: SourceEntry) => !/\.[a-z0-9]+$/i.test(e.path))))
+    throw Error("A Civitai source lists single files only. Add files from the Online tab.");
   return { name, repo, ...lists(d, ""), assets };
 }
 /**
@@ -377,7 +385,7 @@ function matchModelName(token: string, list: Model[]) {
   const t = token.trim().toLowerCase();
   return list.filter((m) => m.id === t || m.version.toLowerCase() === t).map((m) => m.id);
 }
-const supported = ["json", "safetensors", "ckpt", "gguf", "pt", "py"];
+const supported = ["json", "safetensors", "ckpt", "gguf", "pt", "py", "zip"];
 const extension = (path: string) => (/\.([a-z0-9]+)$/i.exec(path)?.[1] ?? "").toLowerCase();
 const basename = (path: string) => path.split("/").pop() ?? path;
 /** Guesses the asset type from the folder, the file extension, then the file size. */

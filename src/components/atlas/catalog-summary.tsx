@@ -48,7 +48,11 @@ export function CatalogSummary({ podName, manage }: { podName: string; manage: (
               <div className="catalog-summary-head">
                 <b>{source.name}</b>
                 <Badge tone={source.repo.includes("github.com") ? "success" : "blue"}>
-                  {source.repo.includes("github.com") ? "GitHub" : "Hugging Face"}
+                  {source.repo.includes("github.com")
+                    ? "GitHub"
+                    : source.repo.includes("civitai.com")
+                      ? "Civitai"
+                      : "Hugging Face"}
                 </Badge>
               </div>
               <code>{source.repo}</code>

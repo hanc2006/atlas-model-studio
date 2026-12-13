@@ -20,6 +20,7 @@ import {
   saveCatalog,
   clearCatalogCache,
   type DialogKind,
+  type Job,
 } from "@/lib/atlas-store";
 import { Btn, Badge, Field, Modal } from "./shared";
 import { SourceEditor } from "./source-editor";
@@ -41,7 +42,7 @@ type Props = {
   applyBackup: (d: demo.Backup) => void;
   notice: (s: string) => void;
   start: (title: string, ids: string[], modelId?: string | null) => void;
-  job: { title: string; ids: string[]; modelId: string | null } | null;
+  job: Job | null;
   complete: () => void;
 };
 export function AtlasDialogs(p: Props) {
@@ -1008,6 +1009,7 @@ export function AtlasDialogs(p: Props) {
             title={p.job?.title ?? "Deploying recipe"}
             progress={progress}
             done={done}
+            files={p.job?.files ?? []}
           />
         </div>
         <div className="modal-footer">
@@ -1036,10 +1038,12 @@ function ProgressBody({
   title,
   progress,
   done,
+  files = [],
 }: {
   title: string;
   progress: number;
   done: boolean;
+  files?: demo.RemoteFile[];
 }) {
   return (
     <div className="progress-body">
@@ -1057,17 +1061,20 @@ function ProgressBody({
       </div>
       <progress value={progress} max={100} />
       <div className="dependency-list">
-        {[
-          ["MODEL", "diffusion_model.safetensors"],
-          ["VAE", "video_vae_bf16.safetensors"],
-          ["TEXT ENC", "text_encoder_fp8.safetensors"],
-          ["NODE", "ComfyUI-KJNodes"],
-        ].map(([type, file], i) => (
+        {(files.length
+          ? files.map((f) => ["FILE", f.path])
+          : [
+              ["MODEL", "diffusion_model.safetensors"],
+              ["VAE", "video_vae_bf16.safetensors"],
+              ["TEXT ENC", "text_encoder_fp8.safetensors"],
+              ["NODE", "ComfyUI-KJNodes"],
+            ]
+        ).map(([type, file], i) => (
           <div key={type}>
             <Badge tone="blue">{type}</Badge>
             <code>{file}</code>
             <span className="dependency-progress">
-              {Math.min(100, Math.max(0, progress * 4 - i * 100))}%
+              {files.length ? progress : Math.min(100, Math.max(0, progress * 4 - i * 100))}%
             </span>
           </div>
         ))}

@@ -33,7 +33,7 @@ use the editor.
 - Keep Atlas demo fixtures and pure validation/transfer helpers in `src/lib/atlas.ts`, so rules are independently testable.
 - Use a per-mounted-workspace Zustand vanilla store with React context in `src/lib/atlas-store.ts` for shared data, dialog drafts, logs, and UI state; keep shareable filters in the router, avoiding singleton SSR state and persistent browser storage.
 - Keep workspace and dialog presentation in `src/components/atlas`; use the router's URL search state for shareable model/filter selections.
-- Atlas-managed operations are simulated and browser-local; the remote ComfyUI iframe is the explicit exception, so never present its actions as simulated.
+- Atlas-managed operations are simulated and browser-local; the remote ComfyUI iframe and the Online tab's live Hugging Face/Civitai search are the explicit exceptions, so never present those as simulated. Downloads and catalog fetches stay simulated.
 - Keep the non-modal ComfyUI panel in `src/components/atlas/comfy-panel.tsx` with lifecycle, geometry, and fullscreen state in the workspace store; use pointer capture for bounded dragging/resizing and preserve the iframe and floating geometry through minimize/fullscreen transitions.
 - Use semantic design tokens in `src/styles.css` for Atlas surfaces and status colors to keep the workspace and dialogs consistent.
 - The catalog is derived, never hand-edited: `buildCatalog` in `src/lib/atlas.ts` resolves assets from per-server sources, the commit-keyed fetch cache and the server file scan; the store recomputes `assets` whenever one of those changes, so status and External flags cannot drift.
@@ -45,3 +45,6 @@ use the editor.
 - Handle asset selection on the card with keyboard support, excluding nested action controls so Delete and Download never toggle selection.
 - Derive installed-only sidebar models and per-type installed asset counts from shared state using the pure Atlas helpers; keep uninstalled choices in the installation dialog so hiding them never removes installation access.
 - Derive overview model-bar segments and tooltip counts from shared installed models and assets; size segments by model size and reuse modelAssetStats to avoid separate summary fixtures.
+- Online search: pure normalisation, base-model term mapping, file recommendation and file-only source helpers live in `src/lib/atlas-online.ts`; network calls live in `src/lib/online-search.server.ts` behind the server functions in `online-search.functions.ts`, so the browser never calls the sites directly and each site can fail independently.
+- Online results reach the catalog only through `addCatalogFile` (sources plus the fetch cache) and the server only through a job's `files`, so the catalog stays derived by `buildCatalog`.
+- Online tab filters, the open result and the active Catalog/Online tab live in the URL search state; the detail panel's file choice lives in the store's dialog state.

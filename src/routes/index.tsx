@@ -8,6 +8,13 @@ export const Route = createFileRoute("/")({
     category: z.string().optional(),
     status: z.string().optional(),
     q: z.string().optional(),
+    tab: z.string().optional(),
+    oq: z.string().optional(),
+    otype: z.string().optional(),
+    site: z.string().optional(),
+    sort: z.string().optional(),
+    base: z.string().optional(),
+    result: z.string().optional(),
   }),
   head: () => ({
     meta: [
