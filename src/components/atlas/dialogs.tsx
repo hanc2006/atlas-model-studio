@@ -27,6 +27,7 @@ import {
   type DialogKind,
 } from "@/lib/atlas-store";
 import { Btn, Badge, Field, Modal } from "./shared";
+import { SourceEditor } from "./source-editor";
 type Props = {
   dialog: DialogKind;
   setDialog: Dispatch<SetStateAction<DialogKind>>;
@@ -55,7 +56,6 @@ export function AtlasDialogs(p: Props) {
   const store = useAtlasStore();
   const [sources, setSources] = useAtlasDialogState("sources");
   const [sourceIndex, setSourceIndex] = useAtlasDialogState("sourceIndex");
-  const [cache] = useAtlasState("cache");
   const [error, setError] = useAtlasDialogState("error");
   const [verified, setVerified] = useAtlasDialogState("verified");
   const [selected, setSelected] = useAtlasDialogState("exportSelected");
@@ -127,8 +127,6 @@ export function AtlasDialogs(p: Props) {
     }
   };
   const parsedSources = sources.map(parseDraft);
-  const sourceText = sources[sourceIndex];
-  const source = parsedSources[sourceIndex];
   const importFile = async (file: File | undefined) => {
     if (!file) return;
     try {
@@ -405,123 +403,7 @@ export function AtlasDialogs(p: Props) {
             </>
           )}
           {tab === "Catalog" && (
-            <>
-              <p className="muted">
-                Catalog for <b>{p.pods.find((x) => x.id === p.podId)?.name ?? "this server"}</b>.
-                Each server has one catalog, composed of the sources below. Leave out{" "}
-                <code>types</code> or <code>models</code> and Atlas auto-detects them from the
-                filename, repository URL, file extension and file size.
-              </p>
-              <div className="modal-tabs source-tabs">
-                <div className="segments">
-                  {parsedSources.map((s, i) => {
-                    const repo = typeof s === "string" ? "" : s.repo;
-                    return (
-                      <button
-                        key={i}
-                        className={sourceIndex === i ? "active" : ""}
-                        onClick={() => setSourceIndex(i)}
-                      >
-                        <Badge
-                          tone={
-                            typeof s === "string"
-                              ? "warning"
-                              : repo.includes("github.com")
-                                ? "success"
-                                : "blue"
-                          }
-                        >
-                          {typeof s === "string" ? "!" : repo.includes("github.com") ? "GH" : "HF"}
-                        </Badge>
-                        {typeof s === "string" ? `Source ${i + 1}` : s.name}
-                      </button>
-                    );
-                  })}
-                </div>
-                <Btn
-                  onClick={() => {
-                    setSources([
-                      ...sources,
-                      JSON.stringify(
-                        {
-                          name: "My new source",
-                          repo: "https://huggingface.co/ostris/krea-studio-pack",
-                          assets: [
-                            { path: "loras/dress", types: ["LoRAs"], models: ["Krea"] },
-                            { path: "workflow/dress", types: ["Workflows"], models: ["Krea"] },
-                            { path: "all" },
-                          ],
-                        },
-                        null,
-                        2,
-                      ),
-                    ]);
-                    setSourceIndex(sources.length);
-                  }}
-                >
-                  <Plus size={14} />
-                  Add source
-                </Btn>
-              </div>
-              {sourceText !== undefined && source !== undefined && (
-                <>
-                  <div className="panel-footer">
-                    <span>
-                      {typeof source === "string"
-                        ? "Fix this source to see its status."
-                        : cache[demo.repoKey(source.repo)]?.commit
-                          ? `Cached at last commit ${cache[demo.repoKey(source.repo)]?.commit} · only fetched again when the repository changes`
-                          : "Not fetched yet · fetched when you save"}
-                    </span>
-                    <Btn
-                      tone="danger"
-                      onClick={() => {
-                        setSources(sources.filter((_, i) => i !== sourceIndex));
-                        setSourceIndex(Math.max(0, sourceIndex - 1));
-                      }}
-                    >
-                      Remove source
-                    </Btn>
-                  </div>
-                  <Field label="Source (JSON)">
-                    <textarea
-                      className="code-editor"
-                      rows={14}
-                      spellCheck={false}
-                      value={sourceText}
-                      onChange={(e) =>
-                        setSources(sources.map((x, i) => (i === sourceIndex ? e.target.value : x)))
-                      }
-                    />
-                  </Field>
-                  {typeof source === "string" ? (
-                    <p className="error-text">{source}</p>
-                  ) : (
-                    (() => {
-                      const preview = demo.buildCatalog(
-                        [source],
-                        demo.syncSources([source], cache).cache,
-                        [],
-                      ).logs;
-                      const count = (status: string) =>
-                        preview.filter((l) => l.status === status).length;
-                      return (
-                        <p className="muted" data-testid="source-preview">
-                          Demo preview: {count("Imported")} files imported, {count("Skipped")}{" "}
-                          skipped, {count("Error")} errors. Details appear in Import logs after
-                          saving.
-                        </p>
-                      );
-                    })()
-                  )}
-                </>
-              )}
-              {sources.length === 0 && (
-                <p className="muted">
-                  This catalog has no sources. Only files found on the server will be listed.
-                </p>
-              )}
-            </>
+            <SourceEditor podName={p.pods.find((x) => x.id === p.podId)?.name ?? "this server"} />
           )}
           {tab === "Authentication" && (
             <>
@@ -618,7 +500,9 @@ export function AtlasDialogs(p: Props) {
                 if (bad >= 0) {
                   setTab("Catalog");
                   setSourceIndex(bad);
-                  throw Error(`Source ${bad + 1}: ${String(parsedSources[bad])}`);
+                  throw Error(
+                    `${demo.readSourceDraft(sources[bad] ?? "")?.name.trim() || `Source ${bad + 1}`}: ${String(parsedSources[bad])}`,
+                  );
                 }
                 p.setSettings(draft);
                 const result = saveCatalog(

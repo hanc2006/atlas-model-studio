@@ -635,3 +635,74 @@ export function partialImport(current: Backup, input: unknown): Backup {
     ...Object.fromEntries(sections.filter((k) => k in d).map((k) => [k, d[k]])),
   };
 }
+/* ---------- Source editor helpers ---------- */
+export const assetTypes = Object.values(typeKeys);
+/** Reads a source draft leniently so a half-filled form can still be edited; null when it is not a JSON object. */
+export function readSourceDraft(text: string): Source | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const d = data as Record<string, unknown>;
+  const text_ = (v: unknown) => (typeof v === "string" ? v : "");
+  const names = (v: unknown) =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x.trim()) : [];
+  const raw = d["assets"];
+  const assets = (Array.isArray(raw) ? raw : []).map((item: unknown): SourceEntry => {
+    const e = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+    const entry: SourceEntry = { path: text_(e["path"]) };
+    const types = names(e["types"]);
+    const list = names(e["models"]);
+    if (types.length) entry.types = types;
+    if (list.length) entry.models = list;
+    return entry;
+  });
+  return { name: text_(d["name"]), repo: text_(d["repo"]), assets };
+}
+/** Splits a rule's base-model names into the models they select and the names Atlas does not know. */
+export function resolveModelTokens(tokens: string[], list: Model[] = models) {
+  const ids = new Set<string>();
+  const unknown: string[] = [];
+  for (const token of tokens) {
+    const found = matchModelName(token, list);
+    if (found.length) found.forEach((id) => ids.add(id));
+    else unknown.push(token);
+  }
+  return { ids: list.filter((m) => ids.has(m.id)).map((m) => m.id), unknown };
+}
+/** Writes selected models as names: the family name when every version is selected, else one name per version. */
+export function modelTokens(ids: string[], list: Model[] = models) {
+  const out: string[] = [];
+  for (const name of new Set(list.map((m) => m.name))) {
+    const group = list.filter((m) => m.name === name);
+    const picked = group.filter((m) => ids.includes(m.id));
+    if (picked.length === group.length) out.push(name);
+    else out.push(...picked.map((m) => `${m.name} ${m.version}`));
+  }
+  return out;
+}
+/** A readable default name taken from the repository URL. */
+export function sourceNameFromRepo(repo: string) {
+  const last = repoLabel(repo).split("/").filter(Boolean).pop() ?? "";
+  return last
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+/** Folders of a fetched repository, offered as path suggestions. */
+export function repoFolders(files: RemoteFile[]) {
+  const out = new Set<string>();
+  for (const f of files) {
+    const parts = f.path.split("/").slice(0, -1);
+    parts.forEach((_, i) => out.add(parts.slice(0, i + 1).join("/")));
+  }
+  return [...out].sort();
+}
+/** Index of the first rule that covers a file, or -1; rules are applied top to bottom. */
+export function ruleFor(entries: SourceEntry[], filePath: string) {
+  return entries.findIndex((e) => inPath(e.path, filePath));
+}

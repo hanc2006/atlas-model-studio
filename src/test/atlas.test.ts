@@ -172,3 +172,37 @@ describe("Atlas demo rules", () => {
     expect(first.getState().ui.exportSelected).not.toContain("tokens");
   });
 });
+describe("Source editor helpers", () => {
+  it("writes every base model as a name that selects exactly that model", () => {
+    for (const m of a.models)
+      expect(a.resolveModelTokens(a.modelTokens([m.id])).ids).toEqual([m.id]);
+  });
+  it("uses the family name when every version is selected and keeps unknown names apart", () => {
+    expect(a.modelTokens(["krea2", "krea3", "qwen21"])).toEqual(["Qwen Image 2.1", "Krea"]);
+    expect(a.resolveModelTokens(["Qwein", "Krea"])).toEqual({
+      ids: ["krea2", "krea3"],
+      unknown: ["Qwein"],
+    });
+  });
+  it("reads a half-filled source for the form and rejects text that is not a JSON object", () => {
+    expect(
+      a.readSourceDraft('{"repo":"https://huggingface.co/u/r","assets":[{"types":[]}]}'),
+    ).toEqual({ name: "", repo: "https://huggingface.co/u/r", assets: [{ path: "" }] });
+    expect(a.readSourceDraft("{oops")).toBeNull();
+  });
+  it("suggests a name and folders from the repository and applies the first matching rule", () => {
+    expect(a.sourceNameFromRepo("https://huggingface.co/ostris/krea-studio-pack")).toBe(
+      "Krea Studio Pack",
+    );
+    const repo = a.remoteRepos["https://huggingface.co/ostris/krea-studio-pack"]!;
+    expect(a.repoFolders(repo.files)).toEqual([
+      "extras",
+      "loras",
+      "loras/dress",
+      "workflow",
+      "workflow/dress",
+    ]);
+    expect(a.ruleFor(userSource.assets, "loras/dress/red_dress.safetensors")).toBe(0);
+    expect(a.ruleFor(userSource.assets, "extras/notes.txt")).toBe(2);
+  });
+});

@@ -20,6 +20,7 @@ export type DialogState = {
   draft: demo.Settings;
   sources: string[];
   sourceIndex: number;
+  sourceView: "form" | "json";
   error: string;
   verified: string[];
   exportSelected: demo.Section[];
@@ -57,6 +58,7 @@ function dialogDefaults(
     draft: state.settings,
     sources: sourcesFor(state).map((x) => JSON.stringify(x, null, 2)),
     sourceIndex: 0,
+    sourceView: "form",
     error: "",
     verified: [],
     exportSelected: ["pods", "catalogs", "stacks", "recipes", "paths"],
