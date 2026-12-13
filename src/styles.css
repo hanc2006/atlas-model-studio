@@ -798,36 +798,6 @@ input[type="checkbox"] {
   color: var(--muted-foreground);
   margin-top: 7px;
 }
-.asset-tabs {
-  display: flex;
-  gap: 24px;
-  padding: 0 25px;
-  border-bottom: 1px solid var(--border);
-  overflow: auto;
-}
-.asset-tabs button {
-  border: 0;
-  border-bottom: 2px solid transparent;
-  padding: 12px 0 14px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  background: transparent;
-  color: var(--muted-foreground);
-  font-size: 10px;
-  white-space: nowrap;
-}
-.asset-tabs button.active {
-  color: var(--primary);
-  border-color: var(--primary);
-}
-.asset-tabs span {
-  font-size: 8px;
-  border-radius: 4px;
-  padding: 2px 5px;
-  background: var(--secondary);
-  color: var(--muted-foreground);
-}
 .asset-toolbar {
   display: flex;
   align-items: center;
@@ -878,6 +848,7 @@ input[type="checkbox"] {
 .asset-search input {
   flex: 1;
 }
+.asset-search .asset-type,
 .asset-search .asset-status {
   flex-shrink: 0;
   width: auto;
@@ -885,6 +856,10 @@ input[type="checkbox"] {
   min-width: 105px;
   border-radius: 0 7px 7px 0;
   font-size: 10px;
+}
+.asset-search .asset-type {
+  border-radius: 0;
+  min-width: 90px;
 }
 .asset-search-total {
   padding: 0 12px;
@@ -2358,9 +2333,6 @@ progress::-webkit-progress-value {
   .asset-card footer .atlas-btn {
     font-size: 10px;
   }
-  .asset-tabs button {
-    font-size: 12px;
-  }
   .model-copy strong {
     font-size: 12px;
   }
@@ -2386,9 +2358,6 @@ progress::-webkit-progress-value {
   }
   .asset-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .asset-tabs {
-    gap: 18px;
   }
   .rail-collapsed {
     grid-template-columns: 52px minmax(0, 1fr);
@@ -2575,13 +2544,6 @@ progress::-webkit-progress-value {
   .model-heading > button {
     display: none;
   }
-  .asset-tabs {
-    padding: 0 15px;
-    gap: 20px;
-  }
-  .asset-tabs button {
-    font-size: 10px;
-  }
   .asset-toolbar {
     padding: 16px 15px;
     gap: 6px;
@@ -2608,6 +2570,21 @@ progress::-webkit-progress-value {
     padding: 6px 5px;
     gap: 4px;
   }
+  .asset-search {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 0;
+  }
+  .asset-search input {
+    flex-basis: calc(100% - 24px);
+    height: 34px;
+    padding-left: 8px;
+  }
+  .asset-search-total {
+    border-left: 0;
+    margin-right: auto;
+  }
+  .asset-search .asset-type,
   .asset-search .asset-status {
     min-width: 0;
     padding: 0 8px;
@@ -2803,9 +2780,6 @@ progress::-webkit-progress-value {
   .model-copy code,
   .model-copy .installed-text {
     font-size: 9px;
-  }
-  .asset-tabs button {
-    font-size: 11px;
   }
   .asset-card-top .atlas-badge {
     font-size: 8px;

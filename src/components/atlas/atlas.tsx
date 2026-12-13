@@ -461,22 +461,6 @@ function AtlasWorkspace() {
             </header>
             {model.installed ? (
               <>
-                <div className="asset-tabs">
-                  {["All assets", "LoRAs", "Checkpoints", "Characters", "Workflows", "Nodes"].map(
-                    (x) => (
-                      <button
-                        key={x}
-                        className={category === x ? "active" : ""}
-                        onClick={() => update({ category: x })}
-                      >
-                        {x}
-                        {x === "All assets" && (
-                          <span>{assets.filter((a) => a.model === model.id).length}</span>
-                        )}
-                      </button>
-                    ),
-                  )}
-                </div>
                 <div className="asset-toolbar">
                   <div className="search-box asset-search">
                     <Search size={16} />
@@ -489,6 +473,29 @@ function AtlasWorkspace() {
                     <span className="asset-search-total" aria-live="polite">
                       {filtered.length} assets
                     </span>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          className="multi-trigger inline asset-type"
+                          aria-label="Asset type"
+                        >
+                          <span>{category === "All assets" ? "All types" : category}</span>
+                          <ChevronDown size={13} />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="multi-menu" align="end">
+                        <DropdownMenuRadioGroup
+                          value={category}
+                          onValueChange={(value) => update({ category: value })}
+                        >
+                          {["All assets", "LoRAs", "Checkpoints", "Characters", "Workflows", "Nodes"].map((value) => (
+                            <DropdownMenuRadioItem value={value} key={value}>
+                              {value === "All assets" ? "All types" : value}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button
