@@ -635,24 +635,20 @@ input[type="checkbox"] {
   margin-top: 13px;
   margin-bottom: 12px;
 }
-.workspace-title {
+.rail-title {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin: 31px 0 14px;
+  gap: 8px;
 }
-.workspace-title > div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.workspace-title h2 {
-  font-size: 16px;
+.rail-title h2 {
+  font-size: 14px;
   font-weight: 550;
   letter-spacing: -0.4px;
+  color: var(--foreground);
 }
-.workspace-title > div > svg {
+.rail-title > svg {
   color: var(--muted-foreground);
+  flex-shrink: 0;
 }
 .warning-text {
   color: var(--warning);
@@ -830,7 +826,7 @@ input[type="checkbox"] {
   padding: 15px;
   justify-content: center;
 }
-.rail-collapsed .rail-top > span {
+.rail-collapsed .rail-title {
   display: none;
 }
 .asset-workspace {
@@ -2575,24 +2571,6 @@ progress::-webkit-progress-value {
   .base-summary code {
     margin: 0;
   }
-  .workspace-title {
-    gap: 8px;
-    margin-top: 25px;
-  }
-  .workspace-title > div {
-    gap: 5px;
-  }
-  .workspace-title h2 {
-    font-size: 14px;
-  }
-  .workspace-title > div > .atlas-badge,
-  .workspace-title > div > .atlas-btn:first-child:not(:last-child) {
-    display: none;
-  }
-  .workspace-title .atlas-btn {
-    font-size: 10px;
-    padding: 6px 8px;
-  }
   .library {
     display: block;
     height: auto;
@@ -2626,8 +2604,8 @@ progress::-webkit-progress-value {
     justify-content: flex-start;
     padding: 10px;
   }
-  .rail-collapsed .rail-top > span {
-    display: block;
+  .rail-collapsed .rail-title {
+    display: flex;
     margin-right: auto;
   }
   .model-heading {

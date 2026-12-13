@@ -404,16 +404,13 @@ function AtlasWorkspace() {
             </button>
           </article>
         </section>
-        <div className="workspace-title">
-          <div>
-            <Layers size={18} />
-            <h2>Model library</h2>
-          </div>
-        </div>
         <section className={`library ${collapsed ? "rail-collapsed" : ""}`}>
           <aside className="model-rail">
             <div className="rail-top">
-              <span>BASE MODELS {demo.installedModelList(models, media).length}</span>
+              <div className="rail-title">
+                <Layers size={18} />
+                <h2>Model library</h2>
+              </div>
               <Btn
                 tone="ghost"
                 aria-label={collapsed ? "Expand model sidebar" : "Collapse model sidebar"}
