@@ -34,7 +34,7 @@ use the editor.
 - Use a per-mounted-workspace Zustand vanilla store with React context in `src/lib/atlas-store.ts` for shared data, dialog drafts, logs, and UI state; keep shareable filters in the router, avoiding singleton SSR state and persistent browser storage.
 - Keep workspace and dialog presentation in `src/components/atlas`; use the router's URL search state for shareable model/filter selections.
 - Atlas-managed operations are simulated and browser-local; the remote ComfyUI iframe is the explicit exception, so never present its actions as simulated.
-- Keep the non-modal ComfyUI panel in `src/components/atlas/comfy-panel.tsx` with lifecycle state in the workspace store; minimize hides but does not unmount the iframe to preserve remote work.
+- Keep the non-modal ComfyUI panel in `src/components/atlas/comfy-panel.tsx` with lifecycle, geometry, and fullscreen state in the workspace store; use pointer capture for bounded dragging/resizing and preserve the iframe and floating geometry through minimize/fullscreen transitions.
 - Use semantic design tokens in `src/styles.css` for Atlas surfaces and status colors to keep the workspace and dialogs consistent.
 - The catalog is derived, never hand-edited: `buildCatalog` in `src/lib/atlas.ts` resolves assets from per-server sources, the commit-keyed fetch cache and the server file scan; the store recomputes `assets` whenever one of those changes, so status and External flags cannot drift.
 - Catalog source drafts live as JSON text in the dialog state; the form in `src/components/atlas/source-editor.tsx` and the JSON view both read and write that text, so the two views cannot disagree and the saved schema stays `{ name, repo, types?, models?, assets }`.

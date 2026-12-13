@@ -1,4 +1,8 @@
-# Direct ComfyUI panel
+# Floating ComfyUI panel
+- [x] Restore bounded title-bar dragging.
+- [x] Add viewport-filling fullscreen and restore.
+- [x] Add corner resizing and verify retained dimensions.
+- [x] Verify floating controls on desktop and phone; all 32 tests pass.
 - [x] Replace the mock modal with a non-modal iframe using the supplied URL.
 - [x] Add close, minimize, and restore controls.
 - [x] Verify panel controls on desktop and phone; all 31 tests pass.

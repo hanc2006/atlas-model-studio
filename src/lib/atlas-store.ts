@@ -81,6 +81,9 @@ export type AtlasState = {
   podId: string;
   dialog: DialogKind;
   comfyPanel: "closed" | "open" | "minimized";
+  comfyFullscreen: boolean;
+  comfyPosition: { x: number; y: number };
+  comfySize: { width: number; height: number } | null;
   menu: boolean;
   selected: string[];
   selectionOpen: boolean;
@@ -116,6 +119,9 @@ export function createAtlasStore() {
     podId: "pod4",
     dialog: null,
     comfyPanel: "closed",
+    comfyFullscreen: false,
+    comfyPosition: { x: 0, y: 0 },
+    comfySize: null,
     menu: false,
     selected: [],
     selectionOpen: false,
