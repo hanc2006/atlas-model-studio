@@ -7,6 +7,7 @@ export type DialogKind =
   | "editor"
   | "logs"
   | "settings"
+  | "sources"
   | "server"
   | "setup"
   | "export"
@@ -21,6 +22,7 @@ export type DialogState = {
   sources: string[];
   sourceIndex: number;
   sourceView: "form" | "json";
+  sourcePreview: boolean;
   error: string;
   verified: string[];
   exportSelected: demo.Section[];
@@ -59,6 +61,7 @@ function dialogDefaults(
     sources: sourcesFor(state).map((x) => JSON.stringify(x, null, 2)),
     sourceIndex: 0,
     sourceView: "form",
+    sourcePreview: false,
     error: "",
     verified: [],
     exportSelected: ["pods", "catalogs", "stacks", "recipes", "paths"],

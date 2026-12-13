@@ -18,7 +18,7 @@ import {
   CommandGroup,
   CommandItem,
 } from "@/components/ui/command";
-import { Btn, Badge, Field } from "./shared";
+import { Btn, Badge, Field, Modal } from "./shared";
 
 const REPO_URL = /^https:\/\/(huggingface\.co|github\.com)\/[^\s/]+/;
 const provider = (repo: string) =>
@@ -208,6 +208,7 @@ export function SourceEditor({ podName }: { podName: string }) {
   const [sources, setSources] = useAtlasDialogState("sources");
   const [index, setIndex] = useAtlasDialogState("sourceIndex");
   const [view, setView] = useAtlasDialogState("sourceView");
+  const [previewOpen, setPreviewOpen] = useAtlasDialogState("sourcePreview");
   const [cache] = useAtlasState("cache");
   const [models] = useAtlasState("models");
 
@@ -476,52 +477,56 @@ export function SourceEditor({ podName }: { podName: string }) {
                       onChange={(e) => update({ ...draft, name: e.target.value })}
                     />
                   </Field>
-                  <div className="field-pair">
-                    <div className="field">
-                      <span>Asset types</span>
-                      <MultiSelect
-                        label="Asset types"
-                        value={brief(sourceTypes)}
-                        fallback="Auto-detect"
-                        clearLabel="Auto-detect"
-                        groups={typeGroups(draft)}
-                        onToggle={(t) => setList(null, "types", toggleType(draft, t))}
-                        onClear={() => setList(null, "types", [])}
-                      />
-                    </div>
-                    <div className="field">
-                      <span>Base models</span>
-                      <MultiSelect
-                        label="Base models"
-                        value={brief(sourceModelNames)}
-                        fallback="Auto-detect"
-                        clearLabel="Auto-detect"
-                        groups={modelGroups(draft)}
-                        onToggle={(id) => setList(null, "models", toggleModel(draft, id))}
-                        onClear={() => setList(null, "models", [])}
-                      />
-                    </div>
-                  </div>
-                  <small className="muted step-note">
-                    {sourceTypes.length || sourceModelNames.length
-                      ? "Used for every file of this source unless a rule sets its own."
-                      : "Auto-detect guesses from the folder, filename, file extension, file size and repository URL."}
-                  </small>
-                  {sourceModels.unknown.length > 0 && (
-                    <div className="pick-row">
-                      {sourceModels.unknown.map((u) => (
-                        <button
-                          type="button"
-                          key={u}
-                          className="tag unknown"
-                          aria-label={`Remove unknown model ${u}`}
-                          onClick={() => setList(null, "models", removeModel(draft, u))}
-                        >
-                          {u} · unknown
-                          <X size={11} />
-                        </button>
-                      ))}
-                    </div>
+                  {draft.assets.length === 0 && (
+                    <>
+                      <div className="field-pair">
+                        <div className="field">
+                          <span>Asset types</span>
+                          <MultiSelect
+                            label="Asset types"
+                            value={brief(sourceTypes)}
+                            fallback="Auto-detect"
+                            clearLabel="Auto-detect"
+                            groups={typeGroups(draft)}
+                            onToggle={(t) => setList(null, "types", toggleType(draft, t))}
+                            onClear={() => setList(null, "types", [])}
+                          />
+                        </div>
+                        <div className="field">
+                          <span>Base models</span>
+                          <MultiSelect
+                            label="Base models"
+                            value={brief(sourceModelNames)}
+                            fallback="Auto-detect"
+                            clearLabel="Auto-detect"
+                            groups={modelGroups(draft)}
+                            onToggle={(id) => setList(null, "models", toggleModel(draft, id))}
+                            onClear={() => setList(null, "models", [])}
+                          />
+                        </div>
+                      </div>
+                      <small className="muted step-note">
+                        {sourceTypes.length || sourceModelNames.length
+                          ? "Used for every file of this source unless a rule sets its own."
+                          : "Auto-detect guesses from the folder, filename, file extension, file size and repository URL."}
+                      </small>
+                      {sourceModels.unknown.length > 0 && (
+                        <div className="pick-row">
+                          {sourceModels.unknown.map((u) => (
+                            <button
+                              type="button"
+                              key={u}
+                              className="tag unknown"
+                              aria-label={`Remove unknown model ${u}`}
+                              onClick={() => setList(null, "models", removeModel(draft, u))}
+                            >
+                              {u} · unknown
+                              <X size={11} />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
 
@@ -607,7 +612,7 @@ export function SourceEditor({ podName }: { podName: string }) {
                     );
                   })}
                   <Btn
-                    className="add-rule"
+                    className="rule-add-button"
                     onClick={() => {
                       const taken = draft.assets.map((e) => trimPath(e.path));
                       update({
@@ -626,52 +631,69 @@ export function SourceEditor({ podName }: { podName: string }) {
               </>
             )}
 
-            <div className="source-step">
-              <div className="step-title">
-                <span className="step-num">3</span>
-                <Eye size={14} />
-                <b>Preview</b>
-                <Badge>SIMULATED</Badge>
-              </div>
-              {typeof valid === "string" ? (
-                <p className="error-text" data-testid="source-issue">
-                  {valid}
-                </p>
-              ) : preview?.unreachable ? (
-                <p className="muted" data-testid="source-preview">
-                  This prototype cannot read that repository, so there is nothing to preview. Pick
-                  one of the demo repositories to see what would be imported.
-                </p>
-              ) : (
-                <>
-                  <p className="muted" data-testid="source-preview">
-                    {count("Imported")} files imported, {count("Skipped")} skipped, {count("Error")}{" "}
-                    errors. The same details appear in Import logs after saving.
-                  </p>
-                  <ul className="preview-list">
-                    {preview?.logs.map((l, i) => (
-                      <li key={i}>
-                        <Badge
-                          tone={
-                            l.status === "Imported"
-                              ? "success"
-                              : l.status === "Skipped"
-                                ? "warning"
-                                : "danger"
-                          }
-                        >
-                          {l.status.toUpperCase()}
-                        </Badge>
-                        <span>
-                          <code>{l.name}</code>
-                          <small>{l.reason}</small>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
+            <Btn onClick={() => setPreviewOpen(true)}>
+              <Eye size={14} />
+              Preview
+            </Btn>
+            {previewOpen && (
+              <Modal
+                title="Source preview"
+                eyebrow="IMPORT PREVIEW"
+                wide
+                close={() => setPreviewOpen(false)}
+                description={`Preview of ${draft?.name.trim() || "this source"}. Remote repository data is simulated.`}
+              >
+                <div className="modal-body form-stack">
+                  <div className="step-title">
+                    <Eye size={14} />
+                    <b>Preview</b>
+                    <Badge>SIMULATED</Badge>
+                  </div>
+                  {typeof valid === "string" ? (
+                    <p className="error-text" data-testid="source-issue">
+                      {valid}
+                    </p>
+                  ) : preview?.unreachable ? (
+                    <p className="muted" data-testid="source-preview">
+                      This prototype cannot read that repository, so there is nothing to preview.
+                      Pick one of the demo repositories to see what would be imported.
+                    </p>
+                  ) : (
+                    <>
+                      <p className="muted" data-testid="source-preview">
+                        {count("Imported")} files imported, {count("Skipped")} skipped,{" "}
+                        {count("Error")} errors. The same details appear in Import logs after
+                        saving.
+                      </p>
+                      <ul className="preview-list">
+                        {preview?.logs.map((l, i) => (
+                          <li key={i}>
+                            <Badge
+                              tone={
+                                l.status === "Imported"
+                                  ? "success"
+                                  : l.status === "Skipped"
+                                    ? "warning"
+                                    : "danger"
+                              }
+                            >
+                              {l.status.toUpperCase()}
+                            </Badge>
+                            <span>
+                              <code>{l.name}</code>
+                              <small>{l.reason}</small>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </div>
+                <div className="modal-footer">
+                  <Btn onClick={() => setPreviewOpen(false)}>Back to source</Btn>
+                </div>
+              </Modal>
+            )}
           </section>
         )}
       </div>

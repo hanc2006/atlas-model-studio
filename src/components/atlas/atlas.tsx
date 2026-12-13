@@ -184,6 +184,7 @@ function AtlasWorkspace() {
               <div className="utility-menu">
                 {[
                   ["settings", "Application configuration", Settings],
+                  ["sources", "Manage sources", Layers],
                   ["server", "Add / switch server", Server],
                   ["setup", "Update / setup ComfyUI", Terminal],
                   ["export", "Export JSON", FileJson],

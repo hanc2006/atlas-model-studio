@@ -28,6 +28,7 @@ import {
 } from "@/lib/atlas-store";
 import { Btn, Badge, Field, Modal } from "./shared";
 import { SourceEditor } from "./source-editor";
+import { CatalogSummary } from "./catalog-summary";
 type Props = {
   dialog: DialogKind;
   setDialog: Dispatch<SetStateAction<DialogKind>>;
@@ -54,8 +55,8 @@ export function AtlasDialogs(p: Props) {
   const [group, setGroup] = useAtlasDialogState("group");
   const [draft, setDraft] = useAtlasDialogState("draft");
   const store = useAtlasStore();
-  const [sources, setSources] = useAtlasDialogState("sources");
-  const [sourceIndex, setSourceIndex] = useAtlasDialogState("sourceIndex");
+  const [sources] = useAtlasDialogState("sources");
+  const [, setSourceIndex] = useAtlasDialogState("sourceIndex");
   const [error, setError] = useAtlasDialogState("error");
   const [verified, setVerified] = useAtlasDialogState("verified");
   const [selected, setSelected] = useAtlasDialogState("exportSelected");
@@ -328,6 +329,63 @@ export function AtlasDialogs(p: Props) {
         </div>
       </Modal>
     );
+  if (p.dialog === "sources") {
+    const backToCatalog = () => {
+      setSettingsTab("Catalog");
+      p.setDialog("settings");
+    };
+    return (
+      <Modal
+        title="Manage sources"
+        eyebrow="CATALOG SOURCES"
+        wide
+        close={backToCatalog}
+        description="Add and edit the repositories that make up this server's catalog. Changes are applied only when you save sources."
+      >
+        <div className="modal-body form-stack">
+          <SourceEditor podName={p.pods.find((x) => x.id === p.podId)?.name ?? "this server"} />
+          {error && (
+            <p role="alert" className="error-text">
+              {error}
+            </p>
+          )}
+        </div>
+        <div className="modal-footer">
+          <Btn
+            onClick={() => {
+              clearCatalogCache(store);
+              p.notice("Catalog cache cleared. The next sync fetches every source again.");
+            }}
+          >
+            Clear cache
+          </Btn>
+          <span className="spacer" />
+          <Btn onClick={backToCatalog}>Cancel</Btn>
+          <Btn
+            tone="primary"
+            onClick={() => {
+              const bad = parsedSources.findIndex((x) => typeof x === "string");
+              if (bad >= 0) {
+                setSourceIndex(bad);
+                setError(
+                  `${demo.readSourceDraft(sources[bad] ?? "")?.name.trim() || `Source ${bad + 1}`}: ${String(parsedSources[bad])}`,
+                );
+                return;
+              }
+              const result = saveCatalog(
+                store,
+                parsedSources.filter((x): x is demo.Source => typeof x !== "string"),
+              );
+              p.notice(`Demo sources saved. Catalog: ${demo.describeSync(result)}.`);
+              backToCatalog();
+            }}
+          >
+            Save sources
+          </Btn>
+        </div>
+      </Modal>
+    );
+  }
   if (p.dialog === "settings")
     return (
       <Modal title="Application configuration" eyebrow="CONFIGURATION" wide close={close}>
@@ -382,14 +440,6 @@ export function AtlasDialogs(p: Props) {
                       }}
                     />
                   </label>
-                  <Btn
-                    onClick={() => {
-                      clearCatalogCache(store);
-                      p.notice("Catalog cache cleared. The next sync fetches every source again.");
-                    }}
-                  >
-                    Clear cache
-                  </Btn>
                 </div>
               </section>
               <Field label="Base model stacks · JSON">
@@ -403,7 +453,10 @@ export function AtlasDialogs(p: Props) {
             </>
           )}
           {tab === "Catalog" && (
-            <SourceEditor podName={p.pods.find((x) => x.id === p.podId)?.name ?? "this server"} />
+            <CatalogSummary
+              podName={p.pods.find((x) => x.id === p.podId)?.name ?? "this server"}
+              manage={() => p.setDialog("sources")}
+            />
           )}
           {tab === "Authentication" && (
             <>
@@ -474,8 +527,6 @@ export function AtlasDialogs(p: Props) {
           <Btn
             onClick={() => {
               setDraft(demo.settings);
-              setSources(demo.defaultSources.map((x) => JSON.stringify(x, null, 2)));
-              setSourceIndex(0);
               setVerified([]);
               setError("");
             }}
@@ -496,20 +547,8 @@ export function AtlasDialogs(p: Props) {
                 )
                   throw Error("Enter a path and a port between 1 and 65535.");
                 JSON.parse(draft.stacks);
-                const bad = parsedSources.findIndex((x) => typeof x === "string");
-                if (bad >= 0) {
-                  setTab("Catalog");
-                  setSourceIndex(bad);
-                  throw Error(
-                    `${demo.readSourceDraft(sources[bad] ?? "")?.name.trim() || `Source ${bad + 1}`}: ${String(parsedSources[bad])}`,
-                  );
-                }
                 p.setSettings(draft);
-                const result = saveCatalog(
-                  store,
-                  parsedSources.filter((x): x is demo.Source => typeof x !== "string"),
-                );
-                p.notice(`Demo settings saved. Catalog: ${demo.describeSync(result)}.`);
+                p.notice("Demo settings saved.");
                 close();
               } catch (e) {
                 setError(
@@ -785,8 +824,7 @@ export function AtlasDialogs(p: Props) {
         <div className="modal-footer">
           <Btn
             onClick={() => {
-              setSettingsTab("Catalog");
-              p.setDialog("settings");
+              p.setDialog("sources");
             }}
           >
             Edit catalog sources
