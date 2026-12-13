@@ -632,7 +632,7 @@ function AtlasWorkspace() {
                                   <div className="asset-card-copy">
                                     <h4 title={a.name}>{a.name}</h4>
                                     <span className="asset-repo">
-                                      {a.installed && <Badge tone="success"><Check size={10} role="img" aria-label="Installed" /></Badge>}
+                                      {a.installed && <Badge tone="success"><Check size={8} role="img" aria-label="Installed" /></Badge>}
                                       {a.external && view === "list" ? <Badge>EXTERNAL</Badge> : a.repo}
                                     </span>
                                     <p>

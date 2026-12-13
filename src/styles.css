@@ -1018,6 +1018,14 @@ input[type="checkbox"] {
   align-items: center;
   gap: 7px;
 }
+.asset-card .asset-repo .atlas-badge.success {
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  justify-content: center;
+  align-items: center;
+  border-radius: 3px;
+}
 .asset-repo .atlas-badge svg {
   vertical-align: middle;
   margin-right: 0;
