@@ -1,3 +1,8 @@
+# Asset card restyle
+- [x] Replace icons and checkboxes with clickable letter badges.
+- [x] Compact cards and show red Delete actions for installed assets.
+- [x] Verify selection, deletion confirmation, grid and list layouts on desktop and phone; all 32 tests pass.
+
 # Floating ComfyUI panel
 - [x] Restore bounded title-bar dragging.
 - [x] Add viewport-filling fullscreen and restore.

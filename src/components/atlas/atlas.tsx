@@ -26,10 +26,8 @@ import {
   Settings,
   FileJson,
   Terminal,
-  Workflow,
   ArrowRight,
   Trash2,
-  Package,
   X,
 } from "lucide-react";
 import {
@@ -573,47 +571,33 @@ function AtlasWorkspace() {
                                 className={`asset-card ${selected.includes(a.id) ? `is-selected ${a.installed ? "selected-installed" : ""}` : ""}`}
                               >
                                 <div className="asset-card-top">
-                                  <span className={`asset-symbol ${a.type.toLowerCase()}`}>
-                                    {a.type === "Workflows" ? (
-                                      <Workflow size={21} />
-                                    ) : a.type === "Nodes" ? (
-                                      <Package size={21} />
-                                    ) : a.type === "Checkpoints" ? (
-                                      <Layers size={21} />
-                                    ) : (
-                                      <Image size={21} />
-                                    )}
-                                  </span>
-                                  <Badge
-                                    tone={
-                                      a.type === "LoRAs"
-                                        ? "blue"
-                                        : a.type === "Workflows"
-                                          ? "purple"
-                                          : "neutral"
-                                    }
-                                  >
-                                    {a.type === "LoRAs"
-                                      ? "LoRA"
-                                      : a.type === "Checkpoints"
-                                        ? "CHECKPOINT"
-                                        : a.type === "Workflows"
-                                          ? "WORKFLOW"
-                                          : a.type.toUpperCase()}
-                                  </Badge>
-                                  <input
+                                  <button
+                                    type="button"
+                                    className={`asset-symbol ${a.type.toLowerCase()}`}
                                     aria-label={`Select ${a.name}`}
-                                    type="checkbox"
-                                    checked={selected.includes(a.id)}
-                                    onChange={() => {
+                                    aria-pressed={selected.includes(a.id)}
+                                    title={`${a.type} · Click to select`}
+                                    onClick={() => {
                                       setSelectionOpen(true);
                                       setSelected((prev) => demo.toggleSelection(prev, a.id));
                                     }}
-                                  />
+                                  >
+                                    {a.type === "Checkpoints"
+                                      ? "CK"
+                                      : a.type === "LoRAs"
+                                        ? "LR"
+                                        : a.type === "Workflows"
+                                          ? "WF"
+                                          : a.type === "Nodes"
+                                            ? "CN"
+                                            : "CH"}
+                                  </button>
+                                  <div className="asset-card-copy">
+                                    <h4 title={a.name}>{a.name}</h4>
+                                    <span className="asset-repo">{a.repo}</span>
+                                    <p>{a.description}</p>
+                                  </div>
                                 </div>
-                                <h4>{a.name}</h4>
-                                <span className="asset-repo">{a.repo}</span>
-                                <p>{a.description}</p>
                                 <footer>
                                   <span>
                                     <code>{a.size}</code>
@@ -621,12 +605,12 @@ function AtlasWorkspace() {
                                   </span>
                                   {a.installed ? (
                                     <Btn
-                                      tone="ghost"
-                                      aria-label={`Uninstall ${a.name}`}
+                                      tone="danger"
+                                      aria-label={`Delete ${a.name}`}
                                       onClick={() => setRemove(a)}
                                     >
                                       <Trash2 size={13} />
-                                      <span>Installed</span>
+                                      <span>Delete</span>
                                     </Btn>
                                   ) : (
                                     <Btn
@@ -753,7 +737,7 @@ function AtlasWorkspace() {
       )}
       {remove && (
         <Modal
-          title={`Uninstall ${remove.name}?`}
+          title={`Delete ${remove.name}?`}
           eyebrow="REMOVE ASSET"
           close={() => setRemove(null)}
         >
@@ -775,7 +759,7 @@ function AtlasWorkspace() {
                 setNotice("Asset removed from the demo workspace.");
               }}
             >
-              Uninstall asset
+              Delete asset
             </Btn>
           </div>
         </Modal>
