@@ -277,7 +277,7 @@ function AtlasWorkspace() {
                 Driver <b>595.112.13</b>
               </span>
             </div>
-            <div className="server-resources">
+            <div className="server-resources overview-footer">
               <div>
                 <span>vCPU</span>
                 <strong>12</strong>
@@ -304,14 +304,14 @@ function AtlasWorkspace() {
                 GB <small>free / 392 GB</small>
               </span>
             </h2>
-            <div className="disk-bar">
-              <span />
-            </div>
             <div className="overview-bottom">
               <code>/workspace</code>
               <span>10 GB in use</span>
             </div>
-            <div className="environment-software">
+            <div className="disk-bar">
+              <span />
+            </div>
+            <div className="environment-software overview-footer">
               <span>Ubuntu 24.04.5 LTS</span>
               <span>Python <b>3.12.3</b></span>
             </div>
@@ -331,7 +331,7 @@ function AtlasWorkspace() {
               </Btn>
             </h2>
             <code className="path-label">{settings.path}</code>
-            <div className="overview-bottom">
+            <div className="overview-bottom overview-footer">
               <span>
                 Models <b>{models.filter((m) => m.installed).length}</b>
               </span>
@@ -381,7 +381,7 @@ function AtlasWorkspace() {
               </div>
             </TooltipProvider>
             <button
-              className="summary-link"
+              className="summary-link overview-footer"
               onClick={() => {
                 setDialog("setup");
               }}
