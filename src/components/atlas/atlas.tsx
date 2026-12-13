@@ -177,11 +177,24 @@ function AtlasWorkspace() {
           <Badge>DEMO</Badge>
         </div>
         <div className="header-actions">
-          <Btn onClick={() => setDialog("server")}>
-            <span className="dot" />
-            {pod?.name ?? "Select server"}
-            <ChevronDown size={13} />
-          </Btn>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Btn aria-label={`Select pod: ${pod?.name ?? "None"}`}>
+                <span className="dot" />
+                {pod?.name ?? "Select server"}
+                <ChevronDown size={13} />
+              </Btn>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="multi-menu" align="end">
+              <DropdownMenuRadioGroup value={podId} onValueChange={setPodId}>
+                {pods.map((server) => (
+                  <DropdownMenuRadioItem key={server.id} value={server.id}>
+                    {server.name}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Btn
             aria-label="Sync catalogs"
             onClick={() => {
