@@ -94,6 +94,7 @@ export type AtlasState = {
   notice: string;
   edit: demo.Recipe | null;
   remove: demo.Asset | null;
+  bulkRemove: demo.Asset[];
   job: Job | null;
   logs: demo.LogEntry[];
   /** Catalog sources per server id. */
@@ -126,6 +127,7 @@ export function createAtlasStore() {
     notice: "",
     edit: null,
     remove: null,
+    bulkRemove: [],
     job: null,
     logs: initial.logs,
     settingsTab: "Installation",
@@ -183,10 +185,14 @@ export function installAssets(store: AtlasStore, ids: string[]) {
   });
 }
 export function uninstallAsset(store: AtlasStore, asset: demo.Asset) {
+  uninstallAssets(store, [asset]);
+}
+export function uninstallAssets(store: AtlasStore, assets: demo.Asset[]) {
+  const files = new Set(assets.filter((a) => a.installed).map((a) => a.file));
   store.setState((s) => ({
     serverFiles: {
       ...s.serverFiles,
-      [s.podId]: filesFor(s).filter((f) => f.path.split("/").pop() !== asset.file),
+      [s.podId]: filesFor(s).filter((f) => !files.has(f.path.split("/").pop() ?? "")),
     },
   }));
 }

@@ -4,6 +4,7 @@ import {
   createAtlasStore,
   installAssets,
   uninstallAsset,
+  uninstallAssets,
   saveCatalog,
   syncCatalog,
   clearCatalogCache,
@@ -42,6 +43,42 @@ describe("Atlas demo rules", () => {
   it("toggles individual selection without duplicates", () => {
     expect(a.toggleSelection(["a"], "a")).toEqual([]);
     expect(a.toggleSelection(["a"], "b")).toEqual(["a", "b"]);
+  });
+  it("selects all visible assets, including installed assets, without hidden results", () => {
+    const visible = a.filterAssets(catalog.assets, "qwen21", "Workflows", "All", "");
+    const result = a.assetSelection(
+      visible,
+      catalog.assets.map((x) => x.id),
+    );
+    expect(result.all).toEqual(visible.map((x) => x.id));
+    expect(result.selected).toEqual(visible);
+    expect(result.all.length).toBeGreaterThan(0);
+    expect(result.all.length).toBeLessThan(catalog.assets.length);
+  });
+  it("downloads only selected available assets and deletes only selected installed assets", () => {
+    const installed = catalog.assets.find((x) => x.installed)!;
+    const available = catalog.assets.find((x) => !x.installed)!;
+    const unselected = { ...available, id: "not-selected" };
+    const result = a.assetSelection(
+      [installed, available, unselected],
+      [installed.id, available.id],
+    );
+    expect(result.selected).toEqual([installed, available]);
+    expect(result.download).toEqual([available.id]);
+    expect(result.remove).toEqual([installed]);
+    expect(a.assetSelection([installed, available], []).selected).toEqual([]);
+  });
+  it("bulk deletion removes selected server files and preserves unselected files and catalog entries", () => {
+    const store = createAtlasStore();
+    const installed = store
+      .getState()
+      .assets.filter((x) => x.model === "qwen21" && x.installed && !x.external);
+    expect(installed.length).toBeGreaterThan(1);
+    const target = installed[0]!;
+    const other = installed.find((x) => x.file !== target.file)!;
+    uninstallAssets(store, [target]);
+    expect(store.getState().assets.find((x) => x.id === target.id)?.installed).toBe(false);
+    expect(store.getState().assets.find((x) => x.id === other.id)?.installed).toBe(true);
   });
   it("requires a recipe name", () => {
     expect(a.validateRecipe({ ...a.recipes[0]!, name: "" })).toBe("Enter a recipe name.");

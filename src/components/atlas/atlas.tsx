@@ -31,7 +31,15 @@ import {
   ArrowRight,
   Trash2,
   Package,
+  X,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu";
 import * as demo from "@/lib/atlas";
 import { Btn, Badge, Modal } from "./shared";
 import { AtlasDialogs } from "./dialogs";
@@ -44,6 +52,7 @@ import {
   replaceCatalogs,
   installAssets,
   uninstallAsset,
+  uninstallAssets,
   type DialogKind,
 } from "@/lib/atlas-store";
 export type { DialogKind } from "@/lib/atlas-store";
@@ -76,6 +85,7 @@ function AtlasWorkspace() {
   const [notice, setNotice] = useAtlasState("notice");
   const [edit, setEdit] = useAtlasState("edit");
   const [remove, setRemove] = useAtlasState("remove");
+  const [bulkRemove, setBulkRemove] = useAtlasState("bulkRemove");
   const [job, setJob] = useAtlasState("job");
   const [logs] = useAtlasState("logs");
   const model = models.find((m) => m.id === search.model) ?? models[0]!;
@@ -97,6 +107,7 @@ function AtlasWorkspace() {
   const filtered = demo.filterAssets(assets, model.id, category, status, search.q ?? "");
   const installed = filtered.filter((a) => a.installed);
   const available = filtered.filter((a) => !a.installed);
+  const selection = demo.assetSelection(filtered, selected);
   const update = (patch: Partial<typeof search>) => {
     void navigate({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: true });
     setSelected([]);
@@ -483,7 +494,7 @@ function AtlasWorkspace() {
                   )}
                 </div>
                 <div className="asset-toolbar">
-                  <div className="search-box">
+                  <div className="search-box asset-search">
                     <Search size={16} />
                     <input
                       aria-label="Search assets"
@@ -491,17 +502,33 @@ function AtlasWorkspace() {
                       value={search.q ?? ""}
                       onChange={(e) => update({ q: e.target.value })}
                     />
-                    <kbd>⌘ K</kbd>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          className="multi-trigger inline asset-status"
+                          aria-label="Asset status"
+                        >
+                          <span>{status === "All" ? "All availability" : status}</span>
+                          <ChevronDown size={13} />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="multi-menu" align="end">
+                        <DropdownMenuRadioGroup
+                          value={status}
+                          onValueChange={(value) => update({ status: value })}
+                        >
+                          {["All", "Installed", "Available"].map((value) => (
+                            <DropdownMenuRadioItem value={value} key={value}>
+                              {value}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <span className="asset-search-total" aria-live="polite">
+                      {filtered.length} assets
+                    </span>
                   </div>
-                  <select
-                    aria-label="Asset status"
-                    value={status}
-                    onChange={(e) => update({ status: e.target.value })}
-                  >
-                    <option>All</option>
-                    <option>Installed</option>
-                    <option>Available</option>
-                  </select>
                   <div className="view-buttons">
                     <Btn
                       aria-label="Grid view"
@@ -518,27 +545,6 @@ function AtlasWorkspace() {
                       <List size={16} />
                     </Btn>
                   </div>
-                </div>
-                <div className="selection-line">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={
-                        available.length > 0 && available.every((a) => selected.includes(a.id))
-                      }
-                      onChange={(e) =>
-                        setSelected(e.target.checked ? available.map((a) => a.id) : [])
-                      }
-                    />{" "}
-                    {selected.length ? `${selected.length} selected` : "Select all available"}
-                  </label>
-                  <span>{filtered.length} assets</span>
-                  {selected.length > 0 && (
-                    <Btn tone="primary" onClick={() => start("Download selected assets", selected)}>
-                      <Download size={13} />
-                      Download selected
-                    </Btn>
-                  )}
                 </div>
                 <div className="asset-scroll">
                   {filtered.length === 0 && (
@@ -602,20 +608,14 @@ function AtlasWorkspace() {
                                           ? "WORKFLOW"
                                           : a.type.toUpperCase()}
                                   </Badge>
-                                  {a.installed ? (
-                                    <span className="asset-check">
-                                      <Check size={13} />
-                                    </span>
-                                  ) : (
-                                    <input
-                                      aria-label={`Select ${a.name}`}
-                                      type="checkbox"
-                                      checked={selected.includes(a.id)}
-                                      onChange={() =>
-                                        setSelected((prev) => demo.toggleSelection(prev, a.id))
-                                      }
-                                    />
-                                  )}
+                                  <input
+                                    aria-label={`Select ${a.name}`}
+                                    type="checkbox"
+                                    checked={selected.includes(a.id)}
+                                    onChange={() =>
+                                      setSelected((prev) => demo.toggleSelection(prev, a.id))
+                                    }
+                                  />
                                 </div>
                                 <h4>{a.name}</h4>
                                 <span className="asset-repo">{a.repo}</span>
@@ -703,6 +703,46 @@ function AtlasWorkspace() {
           </span>
         </footer>
       </main>
+      {model.installed &&
+        selection.selected.length > 0 &&
+        !dialog &&
+        !remove &&
+        bulkRemove.length === 0 && (
+          <div className="asset-action-bar" role="region" aria-label="Selected asset actions">
+            <span className="asset-selected-total" aria-live="polite">
+              <Check size={15} />
+              {selection.selected.length} selected
+            </span>
+            <Btn
+              tone="ghost"
+              disabled={selection.selected.length === filtered.length}
+              onClick={() => setSelected(selection.all)}
+            >
+              Select all
+            </Btn>
+            <Btn
+              tone="danger"
+              disabled={selection.remove.length === 0}
+              title="Remove selected installed assets from the demo server"
+              onClick={() => setBulkRemove(selection.remove)}
+            >
+              <Trash2 size={14} />
+              Delete
+            </Btn>
+            <Btn
+              tone="primary"
+              disabled={selection.download.length === 0}
+              title="Simulate downloading selected available assets"
+              onClick={() => start("Download selected assets", selection.download)}
+            >
+              <Download size={14} />
+              Download
+            </Btn>
+            <Btn tone="ghost" aria-label="Clear selection" onClick={() => setSelected([])}>
+              <X size={16} />
+            </Btn>
+          </div>
+        )}
       {notice && (
         <div className="toast" role="status">
           <Check size={17} />
@@ -737,6 +777,39 @@ function AtlasWorkspace() {
               }}
             >
               Uninstall asset
+            </Btn>
+          </div>
+        </Modal>
+      )}
+      {bulkRemove.length > 0 && (
+        <Modal
+          title={`Delete ${bulkRemove.length} installed ${bulkRemove.length === 1 ? "asset" : "assets"}?`}
+          eyebrow="REMOVE SELECTED ASSETS"
+          close={() => setBulkRemove([])}
+        >
+          <div className="modal-body">
+            <p>
+              Only selected installed assets will be removed from this demo server. Available assets
+              stay in the catalog. No remote files are deleted.
+            </p>
+            <ul>
+              {bulkRemove.map((a) => (
+                <li key={a.id}>{a.name}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="modal-footer">
+            <Btn onClick={() => setBulkRemove([])}>Cancel</Btn>
+            <Btn
+              tone="danger"
+              onClick={() => {
+                uninstallAssets(store, bulkRemove);
+                setBulkRemove([]);
+                setSelected([]);
+                setNotice("Selected installed assets removed from the demo server.");
+              }}
+            >
+              Delete assets
             </Btn>
           </div>
         </Modal>

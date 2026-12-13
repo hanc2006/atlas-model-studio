@@ -39,3 +39,4 @@ use the editor.
 - Catalog source drafts live as JSON text in the dialog state; the form in `src/components/atlas/source-editor.tsx` and the JSON view both read and write that text, so the two views cannot disagree and the saved schema stays `{ name, repo, types?, models?, assets }`.
 - `sourceRules` in `src/lib/atlas.ts` is the only place that decides which rules a source applies (source-level defaults, whole repository when it has no rules), so the engine and the form cannot disagree.
 - Keep source editing and validation in the dedicated sources dialog; Configuration uses `catalog-summary.tsx` to render saved state only, so unsaved drafts never affect the summary. Preview visibility lives in the Zustand dialog state to preserve drafts while inspecting import results.
+- Scope floating asset actions through `assetSelection` to visible results and server status; bulk removal updates the server scan atomically so catalog derivation stays consistent.

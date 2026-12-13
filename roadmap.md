@@ -1,5 +1,5 @@
-# Source UI adjustments
-- [x] Place Form Add rule and Preview together on the right, as confirmed.
-- [x] Right-align JSON Preview.
-- [x] Close source management on Cancel or dismissal without opening Configuration.
-- [x] Verify button placement and dismissal in the running app.
+# Asset toolbar cleanup
+- [x] Integrate availability and totals into asset search.
+- [x] Replace the standalone selection row with floating bulk actions.
+- [x] Verify selection, filtered Select all, deletion, and simulated downloads.
+- [x] Check desktop and phone layouts and run tests.

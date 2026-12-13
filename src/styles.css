@@ -818,7 +818,7 @@ input[type="checkbox"] {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 20px 25px 0;
+  padding: 20px 25px;
 }
 .search-box {
   display: flex;
@@ -854,14 +854,29 @@ input[type="checkbox"] {
   border-radius: 3px;
   padding: 2px 4px;
 }
-.asset-toolbar select {
-  background: var(--background);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  height: 35px;
-  width: 102px;
-  padding: 0 10px;
+.asset-search {
+  padding-right: 0;
+  gap: 9px;
+}
+.asset-search > svg {
+  flex-shrink: 0;
+}
+.asset-search input {
+  flex: 1;
+}
+.asset-search .asset-status {
+  flex-shrink: 0;
+  width: auto;
+  height: 33px;
+  min-width: 105px;
+  border-radius: 0;
   font-size: 10px;
+}
+.asset-search-total {
+  padding: 0 12px;
+  white-space: nowrap;
+  font-size: 10px;
+  border-left: 1px solid var(--border);
   color: var(--muted-foreground);
 }
 .view-buttons {
@@ -881,28 +896,45 @@ input[type="checkbox"] {
   background: var(--secondary);
   color: var(--foreground);
 }
-.selection-line {
+.asset-action-bar {
+  position: fixed;
+  z-index: 40;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
-  margin: 16px 25px 20px;
-  color: var(--subtle);
-  font-size: 9px;
-  min-height: 18px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in oklch, var(--primary) 30%, var(--border));
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 12px 40px var(--background);
+  max-width: calc(100vw - 24px);
 }
-.selection-line label {
+.asset-selected-total {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: var(--muted-foreground);
+  padding: 0 12px 0 2px;
+  border-right: 1px solid var(--border);
+  white-space: nowrap;
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
 }
-.selection-line > span {
-  margin-left: auto;
+.asset-selected-total svg {
+  color: var(--primary);
 }
-.selection-line > .atlas-btn {
-  min-height: 27px;
-  padding: 4px 9px;
-  font-size: 9px;
+.asset-action-bar .atlas-btn {
+  white-space: nowrap;
+}
+.asset-action-bar .atlas-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.asset-workspace:has(.is-selected) .asset-scroll {
+  padding-bottom: 100px;
 }
 .asset-scroll {
   padding: 0 25px 16px;
@@ -2556,26 +2588,43 @@ progress::-webkit-progress-value {
     font-size: 10px;
   }
   .asset-toolbar {
-    padding: 16px 15px 0;
+    padding: 16px 15px;
     gap: 6px;
     flex-wrap: wrap;
   }
   .search-box {
-    flex-basis: calc(100% - 105px);
+    flex-basis: 100%;
   }
   .search-box kbd {
     display: none;
   }
-  .asset-toolbar select {
-    width: 95px;
-  }
   .view-buttons {
     margin-left: auto;
   }
-  .selection-line {
-    margin: 12px 15px 18px;
-    flex-wrap: wrap;
-    gap: 8px;
+  .asset-action-bar {
+    justify-content: center;
+    gap: 4px;
+    width: max-content;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    padding: 8px;
+  }
+  .asset-action-bar .atlas-btn {
+    font-size: 10px;
+    padding: 6px 5px;
+    gap: 4px;
+  }
+  .asset-selected-total {
+    font-size: 10px;
+    gap: 4px;
+    padding-right: 6px;
+  }
+  .asset-search .asset-status {
+    min-width: 0;
+    padding: 0 8px;
+  }
+  .asset-search-total {
+    padding: 0 8px;
+    font-size: 9px;
   }
   .asset-scroll {
     padding: 0 15px 15px;
@@ -2778,7 +2827,6 @@ progress::-webkit-progress-value {
   .asset-card-top .atlas-badge {
     font-size: 8px;
   }
-  .selection-line,
   .section-heading,
   .library-note {
     font-size: 10px;

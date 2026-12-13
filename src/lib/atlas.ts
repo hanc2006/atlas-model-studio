@@ -57,6 +57,16 @@ export function filterAssets(
 export function toggleSelection(ids: string[], id: string) {
   return ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
 }
+/** Bulk actions are scoped to the visible results and the asset's server status. */
+export function assetSelection(visible: Asset[], ids: string[]) {
+  const selected = visible.filter((a) => ids.includes(a.id));
+  return {
+    selected,
+    all: visible.map((a) => a.id),
+    download: selected.filter((a) => !a.installed).map((a) => a.id),
+    remove: selected.filter((a) => a.installed),
+  };
+}
 export type Recipe = {
   id: string;
   name: string;
