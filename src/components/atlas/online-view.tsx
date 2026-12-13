@@ -395,7 +395,7 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
                       <h4 title={r.name}>{r.name}</h4>
                       <div className="online-card-meta">
                       <span className="asset-repo online-origin">
-                                                <Badge tone={r.site === "civitai" ? "purple" : "warning"}>
+                        <Badge tone={r.site === "civitai" ? "purple" : "warning"}>
                           {siteName(r.site)}
                         </Badge>
                         <span className="online-owner">{r.author || "unknown"}</span>
@@ -406,7 +406,7 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
                         </div>
                       )}
                       </div>
-                      {view === "grid" && <p>{r.description || r.tags.join(" · ")}</p>}
+                      <p>{r.description || r.tags.join(" · ")}</p>
                     </div>
                   </div>
                   <footer>
