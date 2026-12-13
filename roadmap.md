@@ -1,4 +1,5 @@
-# Atlas source management
-- [x] Move source editing and saving into a dedicated modal; keep Configuration Catalog read-only.
-- [x] Simplify Add rule, hide repository selectors with rules, and open preview on demand.
-- [x] Verify modal flows, saving, cancellation, and narrow layouts.
+# Source UI adjustments
+- [x] Place Form Add rule and Preview together on the right, as confirmed.
+- [x] Right-align JSON Preview.
+- [x] Close source management on Cancel or dismissal without opening Configuration.
+- [x] Verify button placement and dismissal in the running app.

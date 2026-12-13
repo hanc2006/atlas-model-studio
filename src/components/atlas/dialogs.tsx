@@ -339,7 +339,7 @@ export function AtlasDialogs(p: Props) {
         title="Manage sources"
         eyebrow="CATALOG SOURCES"
         wide
-        close={backToCatalog}
+        close={close}
         description="Add and edit the repositories that make up this server's catalog. Changes are applied only when you save sources."
       >
         <div className="modal-body form-stack">
@@ -360,7 +360,7 @@ export function AtlasDialogs(p: Props) {
             Clear cache
           </Btn>
           <span className="spacer" />
-          <Btn onClick={backToCatalog}>Cancel</Btn>
+          <Btn onClick={close}>Cancel</Btn>
           <Btn
             tone="primary"
             onClick={() => {

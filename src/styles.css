@@ -1765,11 +1765,14 @@ input[type="checkbox"] {
   border-color: color-mix(in oklch, var(--warning) 40%, var(--border));
   background: color-mix(in oklch, var(--warning) 8%, transparent);
 }
-.rule-add-button {
-  align-self: flex-start;
+.source-rule-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
 }
-.source-editor > .atlas-btn {
-  align-self: flex-start;
+.source-editor > .atlas-btn.source-preview-json {
+  align-self: flex-end;
 }
 .catalog-summary-head {
   display: flex;

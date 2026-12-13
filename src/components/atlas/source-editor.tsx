@@ -611,30 +611,37 @@ export function SourceEditor({ podName }: { podName: string }) {
                       </fieldset>
                     );
                   })}
-                  <Btn
-                    className="rule-add-button"
-                    onClick={() => {
-                      const taken = draft.assets.map((e) => trimPath(e.path));
-                      update({
-                        ...draft,
-                        assets: [
-                          ...draft.assets,
-                          { path: folders.find((f) => !taken.includes(f)) ?? "" },
-                        ],
-                      });
-                    }}
-                  >
-                    <Plus size={14} />
-                    Add rule
-                  </Btn>
+                  <div className="source-rule-actions">
+                    <Btn
+                      onClick={() => {
+                        const taken = draft.assets.map((e) => trimPath(e.path));
+                        update({
+                          ...draft,
+                          assets: [
+                            ...draft.assets,
+                            { path: folders.find((f) => !taken.includes(f)) ?? "" },
+                          ],
+                        });
+                      }}
+                    >
+                      <Plus size={14} />
+                      Add rule
+                    </Btn>
+                    <Btn onClick={() => setPreviewOpen(true)}>
+                      <Eye size={14} />
+                      Preview
+                    </Btn>
+                  </div>
                 </div>
               </>
             )}
 
-            <Btn onClick={() => setPreviewOpen(true)}>
-              <Eye size={14} />
-              Preview
-            </Btn>
+            {showJson && (
+              <Btn className="source-preview-json" onClick={() => setPreviewOpen(true)}>
+                <Eye size={14} />
+                Preview
+              </Btn>
+            )}
             {previewOpen && (
               <Modal
                 title="Source preview"
