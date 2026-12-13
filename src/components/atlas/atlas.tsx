@@ -370,13 +370,12 @@ function AtlasWorkspace() {
           <div>
             <Layers size={18} />
             <h2>Model library</h2>
-            <Badge>{demo.installedModelList(models, "All").length} base models</Badge>
           </div>
         </div>
         <section className={`library ${collapsed ? "rail-collapsed" : ""}`}>
           <aside className="model-rail">
             <div className="rail-top">
-              <span>BASE MODELS</span>
+              <span>BASE MODELS {demo.installedModelList(models, media).length}</span>
               <Btn
                 tone="ghost"
                 aria-label={collapsed ? "Expand model sidebar" : "Collapse model sidebar"}
@@ -447,17 +446,6 @@ function AtlasWorkspace() {
                     : "Bring your ideas to life, frame by frame."}
                 </p>
               </div>
-              <Btn
-                tone="ghost"
-                aria-label="Model details"
-                onClick={() =>
-                  setNotice(
-                    `${model.name} ${model.version} · ${model.size} GB · ${model.media} model · Demo catalog`,
-                  )
-                }
-              >
-                <MoreHorizontal size={20} />
-              </Btn>
             </header>
             {model.installed ? (
               <>
