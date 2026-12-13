@@ -602,12 +602,14 @@ function AtlasWorkspace() {
                                             ? "CN"
                                             : "CH"}
                                     </span>
-                                    {a.external && <Badge>EXTERNAL</Badge>}
                                   </div>
                                   <div className="asset-card-copy">
                                     <h4 title={a.name}>{a.name}</h4>
                                     <span className="asset-repo">{a.repo}</span>
-                                    <p>{a.description}</p>
+                                    <p>
+                                      {a.external && <Badge>EXTERNAL</Badge>}
+                                      {a.description}
+                                    </p>
                                   </div>
                                 </div>
                                 <footer>

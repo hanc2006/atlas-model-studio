@@ -1018,11 +1018,12 @@ input[type="checkbox"] {
   align-items: center;
   gap: 6px;
 }
-.asset-card .asset-icon-column .atlas-badge {
-  width: 100%;
-  padding: 2px 0;
-  font-size: 6px;
-  text-align: center;
+.asset-card-copy p .atlas-badge {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-right: 5px;
+  font-size: 7px;
+  line-height: 1;
 }
 .asset-symbol:hover { border-color: var(--primary); }
 .asset-card[aria-pressed="true"] .asset-symbol { border-color: var(--primary); color: var(--primary); }
@@ -1068,11 +1069,13 @@ input[type="checkbox"] {
 .asset-card footer > span {
   display: flex;
   align-items: center;
+  min-height: 20px;
   gap: 4px;
 }
 .asset-card footer code {
   font-size: 8px;
   color: var(--subtle);
+  line-height: 1;
 }
 .asset-card footer .atlas-badge {
   font-size: 6px;
@@ -1082,6 +1085,7 @@ input[type="checkbox"] {
   padding: 4px 0;
   min-height: 20px;
   font-size: 8px;
+  line-height: 1;
   gap: 5px;
   color: var(--primary);
 }
