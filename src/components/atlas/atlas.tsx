@@ -278,11 +278,19 @@ function AtlasWorkspace() {
               </span>
             </div>
             <div className="server-resources overview-footer">
-              <div>
-                <span>vCPU</span>
-                <strong>12</strong>
-                <small>AMD EPYC 7443 24-Core Processor</small>
-              </div>
+              <TooltipProvider delayDuration={100}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button className="processor-details" aria-label="Processor details: 12 vCPUs">
+                      <span>vCPU</span>
+                      <strong>12</strong>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="model-distribution-tooltip">
+                    AMD EPYC 7443 24-Core Processor
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <div>
                 <span>Memory</span>
                 <strong>62 GB</strong>

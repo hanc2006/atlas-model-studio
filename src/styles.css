@@ -439,13 +439,18 @@ input[type="checkbox"] {
   padding-top: 10px;
   margin-bottom: 12px;
 }
-.remote-server-card .server-resources > div:first-child {
-  display: grid;
-  grid-template-columns: auto 1fr;
+.processor-details {
+  display: flex;
   align-items: center;
-  column-gap: 8px;
+  gap: 8px;
+  width: fit-content;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+  cursor: help;
 }
-.remote-server-card .server-resources small { grid-column: 1 / -1; }
+.processor-details:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
 .environment-card h2.storage-number { margin-top: 14px; }
 .environment-card .overview-bottom { padding: 6px 0; }
 .environment-software {
@@ -458,10 +463,9 @@ input[type="checkbox"] {
   color: var(--muted-foreground);
 }
 .environment-software b { font-family: var(--font-mono); font-weight: 500; color: var(--foreground); }
-.server-resources > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.server-resources > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .server-resources span { font-size: 9px; color: var(--muted-foreground); }
 .server-resources strong { font-size: 14px; font-weight: 550; font-family: var(--font-mono); }
-.server-resources small { font-size: 9px; line-height: 1.5; color: var(--muted-foreground); }
 .overview-bottom {
   border-top: 1px solid var(--border);
   display: flex;
@@ -619,7 +623,7 @@ input[type="checkbox"] {
 .overview-card > .overview-footer {
   margin-top: auto;
   margin-bottom: 0;
-  min-height: 64px;
+  min-height: 42px;
   flex-shrink: 0;
   align-items: center;
   padding: 10px 0;
@@ -2527,7 +2531,7 @@ progress::-webkit-progress-value {
     min-height: 160px;
   }
   .overview-card > .overview-footer {
-    min-height: 74px;
+    min-height: 50px;
   }
   .card-label {
     font-size: 8px;
