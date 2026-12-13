@@ -325,7 +325,7 @@ input[type="checkbox"] {
 .atlas-main {
   max-width: 1600px;
   margin: 0 auto;
-  padding: 36px 40px 0;
+  padding: 36px 40px 16px;
 }
 .page-heading {
   display: flex;
@@ -665,7 +665,9 @@ input[type="checkbox"] {
   background: var(--card);
   border-radius: 12px;
   overflow: hidden;
-  min-height: 885px;
+  grid-template-rows: minmax(0, 1fr);
+  height: calc(100dvh - 32px);
+  min-height: 520px;
 }
 .model-rail {
   background: color-mix(in oklch, var(--background) 55%, var(--card));
@@ -731,6 +733,8 @@ input[type="checkbox"] {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
 }
 .model-item {
   display: flex;
@@ -819,23 +823,6 @@ input[type="checkbox"] {
 .model-item > svg {
   color: var(--subtle);
 }
-.rail-footer {
-  margin-top: auto;
-  border-top: 1px solid var(--border);
-  padding: 18px 15px;
-  font-size: 9px;
-  color: var(--muted-foreground);
-  line-height: 1.7;
-}
-.rail-footer > .dot {
-  margin-right: 6px;
-}
-.rail-footer > span:last-child {
-  display: block;
-  color: var(--subtle);
-  font-size: 8px;
-  margin-top: 3px;
-}
 .rail-collapsed {
   grid-template-columns: 52px minmax(0, 1fr);
 }
@@ -848,6 +835,9 @@ input[type="checkbox"] {
 }
 .asset-workspace {
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .model-heading {
   padding: 24px 25px;
@@ -1014,6 +1004,9 @@ input[type="checkbox"] {
 }
 .asset-scroll {
   padding: 0 25px 16px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 .asset-section + .asset-section {
   margin-top: 25px;
@@ -1260,7 +1253,8 @@ input[type="checkbox"] {
   line-height: 1.7;
 }
 .install-empty {
-  min-height: 650px;
+  flex: 1;
+  min-height: 0;
 }
 .empty-icon {
   display: grid;
@@ -1275,28 +1269,6 @@ input[type="checkbox"] {
 .install-empty > .muted {
   font-size: 10px;
   margin-top: 2px;
-}
-.app-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px 0 22px;
-  font-size: 9px;
-  color: var(--subtle);
-}
-.app-footer > span {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.app-footer .atlas-badge {
-  font-size: 6px;
-  background: transparent;
-}
-.footer-version {
-  border-left: 1px solid var(--border);
-  padding-left: 10px;
-  margin-left: 8px;
 }
 .toast {
   position: fixed;
@@ -2415,9 +2387,6 @@ progress::-webkit-progress-value {
   .comfy-panel.is-minimized { inset: auto 8px 8px auto; max-width: calc(100vw - 16px); }
 }
 @media (min-width: 1440px) {
-  .library {
-    min-height: 1000px;
-  }
   .asset-card {
     padding: 19px 18px 0;
   }
@@ -2446,7 +2415,7 @@ progress::-webkit-progress-value {
 }
 @media (max-width: 1100px) {
   .atlas-main {
-    padding: 30px 24px 0;
+    padding: 30px 24px 16px;
   }
   .app-header {
     padding: 0 24px;
@@ -2507,7 +2476,7 @@ progress::-webkit-progress-value {
     display: none;
   }
   .atlas-main {
-    padding: 26px 16px 0;
+    padding: 26px 16px 16px;
   }
   .page-heading h1 {
     font-size: 24px;
@@ -2596,7 +2565,11 @@ progress::-webkit-progress-value {
   }
   .library {
     display: block;
-    min-height: 900px;
+    height: auto;
+    min-height: calc(100dvh - 32px);
+  }
+  .asset-scroll {
+    overflow-y: visible;
   }
   .model-rail {
     border-right: 0;
@@ -2618,9 +2591,6 @@ progress::-webkit-progress-value {
     width: 220px;
     min-width: 220px;
     padding: 9px;
-  }
-  .rail-footer {
-    display: none;
   }
   .rail-collapsed .rail-top {
     justify-content: flex-start;
@@ -2749,14 +2719,8 @@ progress::-webkit-progress-value {
     text-align: center;
     line-height: 1.7;
   }
-  .app-footer > span:last-child {
-    display: none;
-  }
-  .app-footer {
-    font-size: 8px;
-  }
   .install-empty {
-    min-height: 600px;
+    min-height: 420px;
   }
   .modal-heading {
     padding: 22px 20px 18px;

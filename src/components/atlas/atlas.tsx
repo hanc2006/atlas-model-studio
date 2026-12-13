@@ -461,10 +461,6 @@ function AtlasWorkspace() {
                       </button>
                     ))}
                 </div>
-                <div className="rail-footer">
-                  <span className="dot" />
-                  Remote-first. Local-free.<span>All files live on your GPU server.</span>
-                </div>
               </>
             )}
           </aside>
@@ -729,15 +725,6 @@ function AtlasWorkspace() {
             )}
           </div>
         </section>
-        <footer className="app-footer">
-          <span>
-            <span className="dot" />
-            All systems operational <Badge>DEMO WORKSPACE</Badge>
-          </span>
-          <span>
-            Made for the way you create.<span className="footer-version">Atlas v1.0</span>
-          </span>
-        </footer>
       </main>
       {model.installed && tab === "catalog" && selectionOpen && selection.hasSelection && !dialog && !remove && bulkRemove.length === 0 && (
         <div className="asset-action-bar" role="region" aria-label="Selected asset actions">
