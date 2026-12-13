@@ -204,13 +204,13 @@ function AtlasWorkspace() {
             {menu && (
               <div className="utility-menu">
                 {[
-                  ["settings", "Application configuration", Settings],
-                  ["sources", "Manage sources", Layers],
+                  ["settings", "Settings", Settings],
+                  ["sources", "Sources", Layers],
                   ["recipes", "Recipes", Box],
-                  ["server", "Add / switch server", Server],
-                  ["setup", "Update / setup ComfyUI", Terminal],
-                  ["export", "Export JSON", FileJson],
-                  ["logs", "Import logs", Activity],
+                  ["server", "Servers", Server],
+                  ["setup", "Setup", Terminal],
+                  ["export", "Export", FileJson],
+                  ["logs", "Logs", Activity],
                 ].map(([id, label, Icon]) => {
                   const I = Icon as typeof Settings;
                   return (
@@ -224,6 +224,7 @@ function AtlasWorkspace() {
                       <I size={16} />
                       {String(label)}
                       {id === "recipes" && <Badge>{recipes.length}</Badge>}
+                      {id === "server" && <Badge>{pods.length}</Badge>}
                     </button>
                   );
                 })}

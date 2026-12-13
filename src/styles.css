@@ -319,6 +319,9 @@ input[type="checkbox"] {
 .utility-menu button:hover {
   background: var(--secondary);
 }
+.utility-menu button > .atlas-badge {
+  margin-left: auto;
+}
 .atlas-main {
   max-width: 1600px;
   margin: 0 auto;
