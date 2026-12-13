@@ -36,4 +36,5 @@ use the editor.
 - All remote operations are explicitly simulated and browser-local; no SSH or provider requests are made by this prototype.
 - Use semantic design tokens in `src/styles.css` for Atlas surfaces and status colors to keep the workspace and dialogs consistent.
 - The catalog is derived, never hand-edited: `buildCatalog` in `src/lib/atlas.ts` resolves assets from per-server sources, the commit-keyed fetch cache and the server file scan; the store recomputes `assets` whenever one of those changes, so status and External flags cannot drift.
-- Catalog source drafts live as JSON text in the dialog state; the form in `src/components/atlas/source-editor.tsx` and the JSON view both read and write that text, so the two views cannot disagree and the saved schema stays `{ name, repo, assets }`.
+- Catalog source drafts live as JSON text in the dialog state; the form in `src/components/atlas/source-editor.tsx` and the JSON view both read and write that text, so the two views cannot disagree and the saved schema stays `{ name, repo, types?, models?, assets }`.
+- `sourceRules` in `src/lib/atlas.ts` is the only place that decides which rules a source applies (source-level defaults, whole repository when it has no rules), so the engine and the form cannot disagree.

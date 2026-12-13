@@ -1,17 +1,49 @@
-import type { ReactNode } from "react";
-import { Plus, Trash2, X, FolderGit2, ListFilter, Eye, Check } from "lucide-react";
+import { Plus, Trash2, X, FolderGit2, ListFilter, Eye, Check, ChevronDown } from "lucide-react";
 import * as demo from "@/lib/atlas";
 import { useAtlasDialogState, useAtlasState } from "@/lib/atlas-store";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import {
+  Command,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+} from "@/components/ui/command";
 import { Btn, Badge, Field } from "./shared";
 
 const REPO_URL = /^https:\/\/(huggingface\.co|github\.com)\/[^\s/]+/;
-const isWhole = (path: string) => /^(all|\*)$/i.test(path.trim());
 const provider = (repo: string) =>
   repo.includes("github.com") ? "GH" : repo.includes("huggingface.co") ? "HF" : "?";
 const providerTone = (repo: string) =>
   provider(repo) === "GH" ? "success" : provider(repo) === "HF" ? "blue" : "neutral";
-const write = (s: demo.Source) => JSON.stringify(s, null, 2);
-const blank: demo.Source = { name: "", repo: "", assets: [{ path: "all" }] };
+const lists = (x: { types?: string[]; models?: string[] }) => ({
+  ...(x.types?.length ? { types: x.types } : {}),
+  ...(x.models?.length ? { models: x.models } : {}),
+});
+const write = (s: demo.Source) =>
+  JSON.stringify(
+    {
+      name: s.name,
+      repo: s.repo,
+      ...lists(s),
+      assets: s.assets.map((e) => ({ path: e.path, ...lists(e) })),
+    },
+    null,
+    2,
+  );
+const blank: demo.Source = { name: "", repo: "", assets: [] };
+const brief = (names: string[]) =>
+  names.length <= 2 ? names.join(", ") : `${names[0]} +${names.length - 1}`;
+const trimPath = (path: string) => path.trim().replace(/^\/+|\/+$/g, "");
 
 function validate(text: string): demo.Source | string {
   try {
@@ -25,48 +57,149 @@ function validate(text: string): demo.Source | string {
   }
 }
 
-/** Toggle buttons for a list of options, with an "Auto-detect" choice that clears the list. */
-function Picker({
+type Option = { key: string; label: string; on: boolean };
+type OptionGroup = { title?: string; options: Option[] };
+
+/** A dropdown with a checkbox per option; the first entry clears the selection. */
+function MultiSelect({
   label,
-  hint,
-  options,
+  value,
+  fallback,
+  clearLabel,
+  groups,
   onToggle,
-  onAuto,
-  extra,
+  onClear,
+  inline = false,
 }: {
   label: string;
-  hint: string;
-  options: { key: string; label: string; on: boolean }[];
+  value: string;
+  fallback: string;
+  clearLabel: string;
+  groups: OptionGroup[];
   onToggle: (key: string) => void;
-  onAuto: () => void;
-  extra?: ReactNode;
+  onClear: () => void;
+  inline?: boolean;
 }) {
-  const auto = options.every((o) => !o.on) && !extra;
   return (
-    <div className="picker" role="group" aria-label={label}>
-      <div className="picker-label">
-        <span>{label}</span>
-        <small>{auto ? hint : "Only the selected ones are used"}</small>
-      </div>
-      <div className="pick-row">
-        <button type="button" className="pick auto" aria-pressed={auto} onClick={onAuto}>
-          {auto && <Check size={11} />}
-          Auto-detect
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={`multi-trigger ${inline ? "inline" : ""} ${value ? "" : "unset"}`}
+          aria-label={label}
+        >
+          <span>{value || fallback}</span>
+          <ChevronDown size={13} />
         </button>
-        {options.map((o) => (
-          <button
-            type="button"
-            key={o.key}
-            className="pick"
-            aria-pressed={o.on}
-            onClick={() => onToggle(o.key)}
-          >
-            {o.on && <Check size={11} />}
-            {o.label}
-          </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={inline ? "end" : "start"} className="multi-menu">
+        <DropdownMenuCheckboxItem
+          checked={!value}
+          onSelect={(e) => e.preventDefault()}
+          onCheckedChange={onClear}
+        >
+          {clearLabel}
+        </DropdownMenuCheckboxItem>
+        {groups.map((g, i) => (
+          <div key={i} role="group" aria-label={g.title ?? label}>
+            <DropdownMenuSeparator />
+            {g.title && (
+              <DropdownMenuLabel className="multi-menu-title">{g.title}</DropdownMenuLabel>
+            )}
+            {g.options.map((o) => (
+              <DropdownMenuCheckboxItem
+                key={o.key}
+                checked={o.on}
+                onSelect={(e) => e.preventDefault()}
+                onCheckedChange={() => onToggle(o.key)}
+              >
+                {o.label}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </div>
         ))}
-        {extra}
-      </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Base models as removable tags plus a searchable "add" list. */
+function ModelTags({
+  label,
+  tokens,
+  unknown,
+  fallback,
+  groups,
+  onToggle,
+  onRemove,
+}: {
+  label: string;
+  tokens: string[];
+  unknown: string[];
+  fallback: string;
+  groups: OptionGroup[];
+  onToggle: (id: string) => void;
+  onRemove: (token: string) => void;
+}) {
+  return (
+    <div className="model-tags" role="group" aria-label={label}>
+      <span className="model-tags-label">Models</span>
+      {tokens.length + unknown.length === 0 && <small className="muted">{fallback}</small>}
+      {tokens.map((t) => (
+        <button
+          type="button"
+          key={t}
+          className="tag"
+          aria-label={`Remove ${t}`}
+          onClick={() => onRemove(t)}
+        >
+          {t}
+          <X size={11} />
+        </button>
+      ))}
+      {unknown.map((u) => (
+        <button
+          type="button"
+          key={u}
+          className="tag unknown"
+          aria-label={`Remove unknown model ${u}`}
+          onClick={() => onRemove(u)}
+        >
+          {u} · unknown
+          <X size={11} />
+        </button>
+      ))}
+      <Popover>
+        <PopoverTrigger asChild>
+          <button type="button" className="tag add" aria-label={`Add model to ${label}`}>
+            <Plus size={11} />
+            Add
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="model-popover">
+          <Command>
+            <CommandInput placeholder="Search base models" />
+            <CommandList>
+              <CommandEmpty>No base model found.</CommandEmpty>
+              {groups.map((g) => (
+                <CommandGroup key={g.title} heading={g.title}>
+                  {g.options.map((o) => (
+                    <CommandItem
+                      key={o.key}
+                      value={o.label}
+                      aria-selected={o.on}
+                      onSelect={() => onToggle(o.key)}
+                    >
+                      <Check size={13} className={o.on ? "" : "invisible"} />
+                      {o.label}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ))}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
@@ -88,18 +221,66 @@ export function SourceEditor({ podName }: { podName: string }) {
   const updateRule = (i: number, entry: demo.SourceEntry) => {
     if (draft) update({ ...draft, assets: draft.assets.map((e, n) => (n === i ? entry : e)) });
   };
-  const withList = (entry: demo.SourceEntry, key: "types" | "models", list: string[]) => {
-    const next: demo.SourceEntry = { path: entry.path };
-    const types = key === "types" ? list : (entry.types ?? []);
-    const names = key === "models" ? list : (entry.models ?? []);
-    if (types.length) next.types = types;
-    if (names.length) next.models = names;
-    return next;
+  /** Sets the types or models of the source itself or of one rule. */
+  const setList = (rule: number | null, key: "types" | "models", list: string[]) => {
+    if (!draft) return;
+    const target = rule === null ? draft : draft.assets[rule];
+    if (!target) return;
+    const next = { ...target, [key]: list };
+    if (rule === null) update(next as demo.Source);
+    else updateRule(rule, next as demo.SourceEntry);
   };
+  const typesOf = (x: { types?: string[] }) =>
+    demo.assetTypes.filter((t) => (x.types ?? []).some((v) => demo.normalizeType(v) === t));
+  const toggleType = (x: { types?: string[] }, t: string) =>
+    demo.assetTypes.filter((v) => (v === t) !== typesOf(x).includes(v));
+  const modelsOf = (x: { models?: string[] }) => {
+    const picked = demo.resolveModelTokens(x.models ?? [], models);
+    return { ...picked, tokens: demo.modelTokens(picked.ids, models) };
+  };
+  const toggleModel = (x: { models?: string[] }, id: string) => {
+    const picked = modelsOf(x);
+    return [
+      ...demo.modelTokens(
+        models.map((m) => m.id).filter((v) => (v === id) !== picked.ids.includes(v)),
+        models,
+      ),
+      ...picked.unknown,
+    ];
+  };
+  const removeModel = (x: { models?: string[] }, token: string) => {
+    const picked = modelsOf(x);
+    const drop = demo.resolveModelTokens([token], models).ids;
+    return [
+      ...demo.modelTokens(
+        picked.ids.filter((v) => !drop.includes(v)),
+        models,
+      ),
+      ...picked.unknown.filter((u) => u !== token),
+    ];
+  };
+  const typeGroups = (x: { types?: string[] }): OptionGroup[] => [
+    { options: demo.assetTypes.map((t) => ({ key: t, label: t, on: typesOf(x).includes(t) })) },
+  ];
+  const modelGroups = (x: { models?: string[] }): OptionGroup[] =>
+    (["Image", "Video"] as const).map((media) => ({
+      title: media,
+      options: models
+        .filter((m) => m.media === media)
+        .map((m) => ({
+          key: m.id,
+          label: `${m.name} ${m.version}`,
+          on: modelsOf(x).ids.includes(m.id),
+        })),
+    }));
 
   const key = draft ? demo.repoKey(draft.repo) : "";
   const remote = demo.remoteRepos[key];
   const folders = remote ? demo.repoFolders(remote.files) : [];
+  const paths = remote ? demo.repoPaths(remote.files) : [];
+  const sourceTypes = draft ? typesOf(draft) : [];
+  const sourceModels = draft ? modelsOf(draft) : { ids: [], unknown: [], tokens: [] };
+  const sourceModelNames = [...sourceModels.tokens, ...sourceModels.unknown];
   const repoOk = !!draft && REPO_URL.test(draft.repo);
   const used = new Set(
     sources.flatMap((s, i) => {
@@ -295,168 +476,148 @@ export function SourceEditor({ podName }: { podName: string }) {
                       onChange={(e) => update({ ...draft, name: e.target.value })}
                     />
                   </Field>
+                  <div className="field-pair">
+                    <div className="field">
+                      <span>Asset types</span>
+                      <MultiSelect
+                        label="Asset types"
+                        value={brief(sourceTypes)}
+                        fallback="Auto-detect"
+                        clearLabel="Auto-detect"
+                        groups={typeGroups(draft)}
+                        onToggle={(t) => setList(null, "types", toggleType(draft, t))}
+                        onClear={() => setList(null, "types", [])}
+                      />
+                    </div>
+                    <div className="field">
+                      <span>Base models</span>
+                      <MultiSelect
+                        label="Base models"
+                        value={brief(sourceModelNames)}
+                        fallback="Auto-detect"
+                        clearLabel="Auto-detect"
+                        groups={modelGroups(draft)}
+                        onToggle={(id) => setList(null, "models", toggleModel(draft, id))}
+                        onClear={() => setList(null, "models", [])}
+                      />
+                    </div>
+                  </div>
+                  <small className="muted step-note">
+                    {sourceTypes.length || sourceModelNames.length
+                      ? "Used for every file of this source unless a rule sets its own."
+                      : "Auto-detect guesses from the folder, filename, file extension, file size and repository URL."}
+                  </small>
+                  {sourceModels.unknown.length > 0 && (
+                    <div className="pick-row">
+                      {sourceModels.unknown.map((u) => (
+                        <button
+                          type="button"
+                          key={u}
+                          className="tag unknown"
+                          aria-label={`Remove unknown model ${u}`}
+                          onClick={() => setList(null, "models", removeModel(draft, u))}
+                        >
+                          {u} · unknown
+                          <X size={11} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="source-step">
                   <div className="step-title">
                     <span className="step-num">2</span>
                     <ListFilter size={14} />
-                    <b>What to import</b>
+                    <b>Rules</b>
+                    <Badge>OPTIONAL</Badge>
                     <small className="muted">
-                      Rules apply top to bottom · the first match wins
+                      {draft.assets.length
+                        ? "Only these folders and files are imported · the first match wins"
+                        : "No rules · the whole repository is imported"}
                     </small>
                   </div>
+                  {draft.assets.length === 0 && (
+                    <p className="muted rules-empty" data-testid="rules-empty">
+                      The whole repository is imported with the settings above. Add a rule to import
+                      only a folder or a file, with its own asset types and base models.
+                    </p>
+                  )}
+                  <datalist id={`source-paths-${index}`}>
+                    {paths.map((p) => (
+                      <option key={p} value={p} />
+                    ))}
+                  </datalist>
                   {draft.assets.map((entry, i) => {
-                    const whole = isWhole(entry.path);
-                    const types = (entry.types ?? []).flatMap((t) => demo.normalizeType(t) ?? []);
-                    const picked = demo.resolveModelTokens(entry.models ?? [], models);
+                    const types = typesOf(entry);
+                    const picked = modelsOf(entry);
                     const n = matches(i);
                     return (
                       <fieldset className="rule-card" key={i} aria-label={`Rule ${i + 1}`}>
-                        <div className="rule-head">
-                          <b>Rule {i + 1}</b>
+                        <div className="rule-line">
+                          <span className="rule-num">{i + 1}</span>
+                          <div className="path-combo">
+                            <input
+                              aria-label={`Rule ${i + 1} path`}
+                              placeholder="Folder or file, e.g. loras/dress"
+                              list={`source-paths-${index}`}
+                              value={entry.path}
+                              onChange={(e) => updateRule(i, { ...entry, path: e.target.value })}
+                            />
+                            <MultiSelect
+                              inline
+                              label={`Rule ${i + 1} asset types`}
+                              value={brief(types)}
+                              fallback={sourceTypes.length ? brief(sourceTypes) : "Auto-detect"}
+                              clearLabel="Same as repository"
+                              groups={typeGroups(entry)}
+                              onToggle={(t) => setList(i, "types", toggleType(entry, t))}
+                              onClear={() => setList(i, "types", [])}
+                            />
+                          </div>
                           {n !== null && (
                             <Badge tone={n ? "blue" : "warning"}>
                               {n} {n === 1 ? "file" : "files"}
                             </Badge>
                           )}
-                          <span className="spacer" />
-                          {draft.assets.length > 1 && (
-                            <Btn
-                              tone="ghost"
-                              aria-label={`Remove rule ${i + 1}`}
-                              onClick={() =>
-                                update({ ...draft, assets: draft.assets.filter((_, x) => x !== i) })
-                              }
-                            >
-                              <X size={13} />
-                            </Btn>
-                          )}
+                          <Btn
+                            tone="ghost"
+                            aria-label={`Remove rule ${i + 1}`}
+                            onClick={() =>
+                              update({ ...draft, assets: draft.assets.filter((_, x) => x !== i) })
+                            }
+                          >
+                            <X size={13} />
+                          </Btn>
                         </div>
-                        <div className="rule-path">
-                          <div className="segments" role="group" aria-label="Where to look">
-                            <button
-                              type="button"
-                              className={whole ? "active" : ""}
-                              aria-pressed={whole}
-                              onClick={() => updateRule(i, { ...entry, path: "all" })}
-                            >
-                              Whole repository
-                            </button>
-                            <button
-                              type="button"
-                              className={whole ? "" : "active"}
-                              aria-pressed={!whole}
-                              onClick={() => {
-                                if (whole) updateRule(i, { ...entry, path: folders[0] ?? "" });
-                              }}
-                            >
-                              Folder or file
-                            </button>
-                          </div>
-                          {!whole && (
-                            <input
-                              className="code-editor path-input"
-                              aria-label={`Rule ${i + 1} path`}
-                              placeholder="loras/dress or loras/file.safetensors"
-                              value={entry.path}
-                              onChange={(e) => updateRule(i, { ...entry, path: e.target.value })}
-                            />
-                          )}
-                        </div>
-                        {!whole && folders.length > 0 && (
-                          <div className="pick-row suggestions">
-                            <small className="muted">Folders in this repository:</small>
-                            {folders.map((f) => (
-                              <button
-                                type="button"
-                                key={f}
-                                className="pick mono"
-                                aria-pressed={entry.path.replace(/^\/+|\/+$/g, "") === f}
-                                onClick={() => updateRule(i, { ...entry, path: f })}
-                              >
-                                {f}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                        <Picker
-                          label="Asset types"
-                          hint="Guessed from the folder, file extension and file size"
-                          options={demo.assetTypes.map((t) => ({
-                            key: t,
-                            label: t,
-                            on: types.includes(t),
-                          }))}
-                          onAuto={() => updateRule(i, withList(entry, "types", []))}
-                          onToggle={(t) =>
-                            updateRule(
-                              i,
-                              withList(
-                                entry,
-                                "types",
-                                demo.assetTypes.filter((x) => (x === t) !== types.includes(x)),
-                              ),
-                            )
+                        <ModelTags
+                          label={`Rule ${i + 1} base models`}
+                          tokens={picked.tokens}
+                          unknown={picked.unknown}
+                          fallback={
+                            sourceModelNames.length
+                              ? `Same as repository · ${brief(sourceModelNames)}`
+                              : "Auto-detect"
                           }
-                        />
-                        <Picker
-                          label="Base models"
-                          hint="Guessed from the filename and repository URL"
-                          options={models.map((m) => ({
-                            key: m.id,
-                            label: `${m.name} ${m.version}`,
-                            on: picked.ids.includes(m.id),
-                          }))}
-                          onAuto={() => updateRule(i, withList(entry, "models", []))}
-                          onToggle={(id) =>
-                            updateRule(
-                              i,
-                              withList(entry, "models", [
-                                ...demo.modelTokens(
-                                  models
-                                    .map((m) => m.id)
-                                    .filter((x) => (x === id) !== picked.ids.includes(x)),
-                                  models,
-                                ),
-                                ...picked.unknown,
-                              ]),
-                            )
-                          }
-                          extra={
-                            picked.unknown.length
-                              ? picked.unknown.map((u) => (
-                                  <button
-                                    type="button"
-                                    key={u}
-                                    className="pick unknown"
-                                    aria-label={`Remove unknown model ${u}`}
-                                    onClick={() =>
-                                      updateRule(
-                                        i,
-                                        withList(
-                                          entry,
-                                          "models",
-                                          (entry.models ?? []).filter((x) => x !== u),
-                                        ),
-                                      )
-                                    }
-                                  >
-                                    {u} · unknown
-                                    <X size={11} />
-                                  </button>
-                                ))
-                              : undefined
-                          }
+                          groups={modelGroups(entry)}
+                          onToggle={(id) => setList(i, "models", toggleModel(entry, id))}
+                          onRemove={(t) => setList(i, "models", removeModel(entry, t))}
                         />
                       </fieldset>
                     );
                   })}
                   <Btn
                     className="add-rule"
-                    onClick={() =>
-                      update({ ...draft, assets: [...draft.assets, { path: folders[0] ?? "" }] })
-                    }
+                    onClick={() => {
+                      const taken = draft.assets.map((e) => trimPath(e.path));
+                      update({
+                        ...draft,
+                        assets: [
+                          ...draft.assets,
+                          { path: folders.find((f) => !taken.includes(f)) ?? "" },
+                        ],
+                      });
+                    }}
                   >
                     <Plus size={14} />
                     Add rule

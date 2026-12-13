@@ -136,7 +136,17 @@ export function parseSSH(command: string): Partial<Pod> {
 }
 /* ---------- Catalog: sources, simulated remotes, detection engine ---------- */
 export type SourceEntry = { path: string; types?: string[]; models?: string[] };
-export type Source = { name: string; repo: string; assets: SourceEntry[] };
+/**
+ * `types` and `models` on the source are the defaults for the whole repository and for rules
+ * that do not set their own. With no rules in `assets` the whole repository is imported.
+ */
+export type Source = {
+  name: string;
+  repo: string;
+  types?: string[];
+  models?: string[];
+  assets: SourceEntry[];
+};
 /** Sizes are in MB. */
 export type RemoteFile = { path: string; size: number };
 export type RemoteRepo = { commit: string; files: RemoteFile[] };
@@ -153,13 +163,15 @@ export const defaultSources: Source[] = [
     assets: [
       { path: "loras", types: ["LoRAs"] },
       { path: "characters", types: ["Characters"] },
-      { path: "all" },
+      { path: "checkpoints" },
     ],
   },
   {
     name: "Qwen Lightning",
     repo: "https://huggingface.co/lightx2v/Qwen-Image-Lightning",
-    assets: [{ path: "all", types: ["LoRAs"], models: ["Qwen Image"] }],
+    types: ["LoRAs"],
+    models: ["Qwen Image"],
+    assets: [],
   },
   {
     name: "Ganloss Latent Space",
@@ -261,32 +273,51 @@ export function validateSource(input: unknown): Source {
   if (typeof name !== "string" || !name.trim()) throw Error('Add a source "name".');
   if (typeof repo !== "string" || !/^https:\/\/(huggingface\.co|github\.com)\/[^\s/]+/.test(repo))
     throw Error('"repo" must be a Hugging Face or GitHub HTTPS URL.');
-  if (!Array.isArray(entries) || entries.length === 0)
-    throw Error('Add at least one entry to "assets".');
-  const assets = entries.map((raw: unknown, i): SourceEntry => {
+  if (entries !== undefined && !Array.isArray(entries))
+    throw Error('"assets" must be a list of rules.');
+  const lists = (e: Record<string, unknown>, at: string) => {
+    const out: { types?: string[]; models?: string[] } = {};
+    for (const key of ["types", "models"] as const) {
+      const list = e[key];
+      if (list === undefined) continue;
+      if (!Array.isArray(list) || list.some((v) => typeof v !== "string" || !v.trim()))
+        throw Error(`${at}${key} must be a list of names.`);
+      if (list.length) out[key] = list as string[];
+    }
+    const unknown = out.types?.find((t) => !normalizeType(t));
+    if (unknown)
+      throw Error(
+        `${at ? `${at.slice(0, -1)}: ` : ""}unknown asset type "${unknown}". Use ${Object.values(typeKeys).join(", ")}.`,
+      );
+    return out;
+  };
+  const assets = (entries ?? []).map((raw: unknown, i: number): SourceEntry => {
     const at = `assets[${i}]`;
     if (!raw || typeof raw !== "object" || Array.isArray(raw))
       throw Error(`${at} must be an object.`);
     const e = raw as Record<string, unknown>;
     const path = e["path"];
     if (typeof path !== "string" || !path.trim())
-      throw Error(`${at} needs a "path" (a folder, a file, or "all").`);
-    const entry: SourceEntry = { path };
-    for (const key of ["types", "models"] as const) {
-      const list = e[key];
-      if (list === undefined) continue;
-      if (!Array.isArray(list) || list.some((v) => typeof v !== "string" || !v.trim()))
-        throw Error(`${at}.${key} must be a list of names.`);
-      entry[key] = list as string[];
-    }
-    const unknown = entry.types?.find((t) => !normalizeType(t));
-    if (unknown)
-      throw Error(
-        `${at}: unknown asset type "${unknown}". Use ${Object.values(typeKeys).join(", ")}.`,
-      );
-    return entry;
+      throw Error(`${at} needs a "path" (a folder or a file).`);
+    return { path, ...lists(e, `${at}.`) };
   });
-  return { name, repo, assets };
+  return { name, repo, ...lists(d, ""), assets };
+}
+/**
+ * The rules the engine applies for a source: its own rules, each falling back to the source's
+ * types and models, or one rule covering the whole repository when the source has none.
+ */
+export function sourceRules(source: Source): SourceEntry[] {
+  const fill = (e: SourceEntry): SourceEntry => {
+    const types = e.types?.length ? e.types : source.types;
+    const names = e.models?.length ? e.models : source.models;
+    return {
+      path: e.path,
+      ...(types?.length ? { types } : {}),
+      ...(names?.length ? { models: names } : {}),
+    };
+  };
+  return source.assets.length ? source.assets.map(fill) : [fill({ path: "all" })];
 }
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const SEP = "[ _\\-./]*";
@@ -425,14 +456,14 @@ export function buildCatalog(
       });
       continue;
     }
-    const rules = source.assets.map((entry) => {
+    const rules = sourceRules(source).map((entry) => {
       const ids = new Set<string>();
       for (const token of entry.models ?? []) {
         const found = matchModelName(token, list);
         if (found.length) found.forEach((id) => ids.add(id));
         else
           logs.push({
-            name: entry.path,
+            name: entry.path === "all" ? source.name : entry.path,
             source: repo,
             status: "Error",
             reason: `Unknown base model "${token}" in this source rule. Other models and auto-detect are used instead.`,
@@ -650,17 +681,17 @@ export function readSourceDraft(text: string): Source | null {
   const text_ = (v: unknown) => (typeof v === "string" ? v : "");
   const names = (v: unknown) =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x.trim()) : [];
+  const lists = (e: Record<string, unknown>) => {
+    const types = names(e["types"]);
+    const list = names(e["models"]);
+    return { ...(types.length ? { types } : {}), ...(list.length ? { models: list } : {}) };
+  };
   const raw = d["assets"];
   const assets = (Array.isArray(raw) ? raw : []).map((item: unknown): SourceEntry => {
     const e = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
-    const entry: SourceEntry = { path: text_(e["path"]) };
-    const types = names(e["types"]);
-    const list = names(e["models"]);
-    if (types.length) entry.types = types;
-    if (list.length) entry.models = list;
-    return entry;
+    return { path: text_(e["path"]), ...lists(e) };
   });
-  return { name: text_(d["name"]), repo: text_(d["repo"]), assets };
+  return { name: text_(d["name"]), repo: text_(d["repo"]), ...lists(d), assets };
 }
 /** Splits a rule's base-model names into the models they select and the names Atlas does not know. */
 export function resolveModelTokens(tokens: string[], list: Model[] = models) {
@@ -701,6 +732,10 @@ export function repoFolders(files: RemoteFile[]) {
     parts.forEach((_, i) => out.add(parts.slice(0, i + 1).join("/")));
   }
   return [...out].sort();
+}
+/** Every folder and file of a fetched repository, offered while typing a rule's path. */
+export function repoPaths(files: RemoteFile[]) {
+  return [...repoFolders(files), ...files.map((f) => f.path)];
 }
 /** Index of the first rule that covers a file, or -1; rules are applied top to bottom. */
 export function ruleFor(entries: SourceEntry[], filePath: string) {

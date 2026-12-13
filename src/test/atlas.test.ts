@@ -190,6 +190,41 @@ describe("Source editor helpers", () => {
     ).toEqual({ name: "", repo: "https://huggingface.co/u/r", assets: [{ path: "" }] });
     expect(a.readSourceDraft("{oops")).toBeNull();
   });
+  it("imports the whole repository when a source has no rules, using the source's types and models", () => {
+    const repo = "https://huggingface.co/ostris/krea-studio-pack";
+    const whole = a.validateSource({ name: "Pack", repo, types: ["LoRAs"], models: ["Krea 3"] });
+    expect(whole.assets).toEqual([]);
+    expect(a.sourceRules(whole)).toEqual([{ path: "all", types: ["LoRAs"], models: ["Krea 3"] }]);
+    const built = a.buildCatalog([whole], a.syncSources([whole], {}).cache, []);
+    expect(built.assets.map((x) => x.file).sort()).toEqual([
+      "dress_tryon.json",
+      "krea_2_upscaler.safetensors",
+      "red_dress.safetensors",
+      "summer_dress.safetensors",
+    ]);
+    expect(built.assets.every((x) => x.model === "krea3")).toBe(true);
+  });
+  it("imports only the rules' folders and files once a source has rules, and lets a rule override the source", () => {
+    const repo = "https://huggingface.co/ostris/krea-studio-pack";
+    const ruled: a.Source = {
+      name: "Pack",
+      repo,
+      types: ["LoRAs"],
+      models: ["Krea 3"],
+      assets: [{ path: "loras/dress" }, { path: "workflow/dress", models: ["Krea 2"] }],
+    };
+    expect(a.sourceRules(ruled)).toEqual([
+      { path: "loras/dress", types: ["LoRAs"], models: ["Krea 3"] },
+      { path: "workflow/dress", types: ["LoRAs"], models: ["Krea 2"] },
+    ]);
+    const built = a.buildCatalog([ruled], a.syncSources([ruled], {}).cache, []);
+    expect(built.assets.map((x) => [x.file, x.model]).sort()).toEqual([
+      ["dress_tryon.json", "krea2"],
+      ["red_dress.safetensors", "krea3"],
+      ["summer_dress.safetensors", "krea3"],
+    ]);
+    expect(() => a.validateSource({ name: "x", repo, types: ["Shoes"] })).toThrow("Shoes");
+  });
   it("suggests a name and folders from the repository and applies the first matching rule", () => {
     expect(a.sourceNameFromRepo("https://huggingface.co/ostris/krea-studio-pack")).toBe(
       "Krea Studio Pack",
