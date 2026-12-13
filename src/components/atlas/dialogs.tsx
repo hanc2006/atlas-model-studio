@@ -1,4 +1,6 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Plus,
   ArrowUpRight,
@@ -25,6 +27,7 @@ import {
 import { Btn, Badge, Field, Modal } from "./shared";
 import { SourceEditor } from "./source-editor";
 import { CatalogSummary } from "./catalog-summary";
+import { getCivitaiAuthStatus } from "@/lib/online-search.functions";
 type Props = {
   dialog: DialogKind;
   setDialog: Dispatch<SetStateAction<DialogKind>>;
@@ -45,6 +48,74 @@ type Props = {
   job: Job | null;
   complete: () => void;
 };
+
+function CivitaiAuthentication({ notice }: { notice: (message: string) => void }) {
+  const getStatus = useServerFn(getCivitaiAuthStatus);
+  const status = useQuery({
+    queryKey: ["civitai-auth-status"],
+    queryFn: () => getStatus(),
+    staleTime: 30_000,
+    retry: false,
+  });
+  const connected = status.data?.connected === true;
+  const configured = status.data?.configured === true;
+  const label = status.isPending
+    ? "CHECKING"
+    : connected
+      ? "CONNECTED"
+      : configured
+        ? "CHECK FAILED"
+        : "NOT SET";
+  const verify = async () => {
+    const { data } = await status.refetch();
+    notice(
+      data?.connected
+        ? `Civitai connected${data.username ? ` as ${data.username}` : ""}. Online searches use the shared token.`
+        : (data?.error ?? "Civitai connection status is unavailable."),
+    );
+  };
+  return (
+    <section className="form-panel">
+      <div className="card-label">
+        <span>CIVITAI TOKEN</span>
+        <Badge tone={connected ? "success" : configured ? "warning" : "neutral"}>{label}</Badge>
+      </div>
+      <p className="muted">
+        One shared token for authenticated online searches and higher API request limits.
+      </p>
+      <div className="civitai-token-row">
+        <div className="civitai-token-state" aria-live="polite">
+          <strong>
+            {connected
+              ? `Connected${status.data?.username ? ` as ${status.data.username}` : ""}`
+              : configured
+                ? "Token needs attention"
+                : "No shared token connected"}
+          </strong>
+          <small>
+            {status.data?.error ||
+              (status.isError
+                ? "Connection status is unavailable. Try verification again."
+                : "The token stays on the server and is never sent to the browser.")}
+          </small>
+        </div>
+        <Btn disabled={status.isFetching} onClick={() => void verify()}>
+          {status.isFetching ? "Verifying…" : "Verify token"}
+        </Btn>
+        <a
+          className="atlas-btn"
+          href="https://civitai.red/user/account"
+          target="_blank"
+          rel="noreferrer"
+        >
+          civitai.red
+          <ArrowUpRight size={13} />
+        </a>
+      </div>
+    </section>
+  );
+}
+
 export function AtlasDialogs(p: Props) {
   const close = () => p.setDialog(null);
   const [tab, setTab] = useAtlasDialogState("tab");
@@ -403,7 +474,13 @@ export function AtlasDialogs(p: Props) {
   }
   if (p.dialog === "settings")
     return (
-      <Modal title="Application configuration" eyebrow="CONFIGURATION" wide close={close}>
+      <Modal
+        title="Application configuration"
+        eyebrow="CONFIGURATION"
+        wide
+        close={close}
+        description="Manage installation, catalogs and authentication. Civitai connection checks are live; other tokens remain demo-only."
+      >
         <div className="modal-tabs">
           <div className="segments">
             {["Installation", "Catalog", "Authentication"].map((x) => (
@@ -476,8 +553,8 @@ export function AtlasDialogs(p: Props) {
           {tab === "Authentication" && (
             <>
               <div className="warning-banner">
-                Demo only. Do not enter real credentials. Verification is simulated and nothing is
-                sent to Hugging Face or GitHub.
+                Hugging Face and GitHub are demo only. Do not enter real credentials for them;
+                their verification is simulated. Civitai uses the securely connected shared token.
               </div>
               {(
                 [
@@ -530,6 +607,7 @@ export function AtlasDialogs(p: Props) {
                   </div>
                 </section>
               ))}
+              <CivitaiAuthentication notice={p.notice} />
             </>
           )}
           {error && (

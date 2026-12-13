@@ -1,4 +1,6 @@
 # Online asset search
+- [x] Add the shared Civitai token to authenticated live searches and result details.
+- [x] Add Civitai connection status, token verification and a civitai.red link to Authentication; verified with 12 live results, result details and phone layout.
 - [x] Require at least 3 characters for online search and show an empty prompt below that limit.
 - [x] Exclude checkpoint and LoRA results from the strict Workflows filter; verified with 12 live workflow-only results.
 - [x] Catalog / Online tabs above the asset view.

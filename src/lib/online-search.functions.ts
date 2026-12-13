@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { onlineDetail, searchOnline } from "./online-search.server";
+import { civitaiStatus, onlineDetail, searchOnline } from "./online-search.server";
 
 const cursor = z.string().max(2000).nullable();
 const searchInput = z.object({
@@ -17,8 +17,11 @@ const searchInput = z.object({
 export const searchOnlineAssets = createServerFn({ method: "GET" })
   .inputValidator((d) => searchInput.parse(d))
   .handler(async ({ data }) => {
+    const gatewayKey = process.env["LOVABLE_API_KEY"];
+    const connectionKey = process.env["UDC_CIVITAI_API_KEY"];
+    const auth = gatewayKey && connectionKey ? { gatewayKey, connectionKey } : null;
     const { first, ...query } = data;
-    return searchOnline(query, first);
+    return searchOnline(query, first, auth);
   });
 
 const detailInput = z.object({
@@ -34,5 +37,16 @@ export const getOnlineAsset = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     if (data.site === "civitai" && !/^\d+$/.test(data.id)) return null;
     if (data.site === "huggingface" && !/^[\w.-]+\/[\w.-]+$/.test(data.id)) return null;
-    return onlineDetail(data.site, data.id);
+    const gatewayKey = process.env["LOVABLE_API_KEY"];
+    const connectionKey = process.env["UDC_CIVITAI_API_KEY"];
+    const auth = gatewayKey && connectionKey ? { gatewayKey, connectionKey } : null;
+    return onlineDetail(data.site, data.id, auth);
   });
+
+/** Reports connection state only; tokens and connection keys never cross the RPC boundary. */
+export const getCivitaiAuthStatus = createServerFn({ method: "GET" }).handler(async () => {
+  const gatewayKey = process.env["LOVABLE_API_KEY"];
+  const connectionKey = process.env["UDC_CIVITAI_API_KEY"];
+  const auth = gatewayKey && connectionKey ? { gatewayKey, connectionKey } : null;
+  return civitaiStatus(auth);
+});
