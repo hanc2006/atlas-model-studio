@@ -1018,6 +1018,10 @@ input[type="checkbox"] {
   align-items: center;
   gap: 6px;
 }
+.asset-icon-column .atlas-badge {
+  font-size: 7px;
+  line-height: 1;
+}
 .asset-card-copy p .atlas-badge {
   display: inline-flex;
   vertical-align: middle;
@@ -1119,7 +1123,9 @@ input[type="checkbox"] {
   grid-column: 2;
 }
 .list-view .asset-card p {
-  display: none;
+  display: block;
+  height: auto;
+  margin-top: 4px;
 }
 .list-view .asset-card footer {
   grid-column: 2;
