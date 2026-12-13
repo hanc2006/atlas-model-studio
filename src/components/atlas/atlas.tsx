@@ -309,13 +309,9 @@ function AtlasWorkspace() {
               382
               <span>
                 {" "}
-                GB <small>free / 392 GB</small>
+                GB <small>10/392 GB</small>
               </span>
             </h2>
-            <div className="overview-bottom">
-              <code>/workspace</code>
-              <span>10 GB in use</span>
-            </div>
             <div className="disk-bar">
               <span />
             </div>

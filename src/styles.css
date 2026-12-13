@@ -504,7 +504,7 @@ input[type="checkbox"] {
   margin-left: 4px;
 }
 .disk-bar {
-  height: 4px;
+  height: 6px;
   border-radius: 4px;
   background: var(--secondary);
   margin-top: 13px;
@@ -632,7 +632,7 @@ input[type="checkbox"] {
 }
 .environment-card .disk-bar {
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 13px;
   margin-bottom: 12px;
 }
 .workspace-title {
