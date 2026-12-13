@@ -3269,6 +3269,7 @@ progress::-webkit-progress-value {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  border-radius: 5px;
 }
 .online-trigger button {
   display: inline-grid;
