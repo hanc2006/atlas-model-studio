@@ -65,6 +65,8 @@ export function AtlasDialogs(p: Props) {
   const [recipe, setRecipe] = useAtlasDialogState("recipe");
   const [deleting, setDeleting] = useAtlasDialogState("deleting");
   const [logs, setLogs] = useAtlasState("logs");
+  const [models] = useAtlasState("models");
+  const [assets] = useAtlasState("assets");
   const [, setSettingsTab] = useAtlasState("settingsTab");
   useEffect(() => {
     if (!running) return;
@@ -130,6 +132,26 @@ export function AtlasDialogs(p: Props) {
       setError(e instanceof Error ? e.message : "Unable to read this file.");
     }
   };
+  if (p.dialog === "install")
+    return (
+      <Modal title="Install model" eyebrow="BASE MODELS" close={close}
+        description="Choose a base model to install in this demo session. No remote files are changed.">
+        <div className="install-model-list">
+          {models.filter((m) => !m.installed).map((m) => (
+            <div className="install-model-row" key={m.id}>
+              <div><strong>{m.name} {m.version}</strong><p>{m.media} · {m.size} GB</p></div>
+              <Btn tone="primary" aria-label={`Install ${m.name} ${m.version}`}
+                onClick={() => p.start(`Install ${m.name} ${m.version}`,
+                  assets.filter((a) => a.model === m.id).slice(0, 3).map((a) => a.id), m.id)}>
+                <Download size={14} />Install
+              </Btn>
+            </div>
+          ))}
+          {models.every((m) => m.installed) && <p>All base models are installed.</p>}
+        </div>
+        <div className="modal-footer"><Btn onClick={close}>Close</Btn></div>
+      </Modal>
+    );
   if (p.dialog === "recipes")
     return (
       <Modal title="Recipes" eyebrow="MODEL STACKS" wide close={close}>

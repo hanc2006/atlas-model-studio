@@ -705,6 +705,17 @@ input[type="checkbox"] {
   color: var(--success);
   font-size: 8px;
 }
+.model-copy > .model-asset-stats {
+  gap: 5px;
+  flex-wrap: nowrap;
+  font-size: 8px;
+}
+.model-asset-stats > span { white-space: nowrap; }
+.model-asset-stats b { color: var(--muted-foreground); font-weight: 500; }
+.install-model-list { display: flex; flex-direction: column; gap: 8px; }
+.install-model-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--border); border-radius: 7px; padding: 12px; }
+.install-model-row strong { font-size: 13px; }
+.install-model-row p { font-size: 11px; color: var(--muted-foreground); margin-top: 4px; }
 .tiny-check {
   background: color-mix(in oklch, var(--success) 12%, transparent);
   color: var(--success);
@@ -2528,8 +2539,8 @@ progress::-webkit-progress-value {
     gap: 7px;
   }
   .model-item {
-    width: 155px;
-    min-width: 155px;
+    width: 220px;
+    min-width: 220px;
     padding: 9px;
   }
   .rail-footer {

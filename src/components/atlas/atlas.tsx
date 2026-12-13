@@ -219,6 +219,7 @@ function AtlasWorkspace() {
                 {[
                   ["settings", "Settings", Settings],
                   ["sources", "Sources", Layers],
+                  ["install", "Install model", Download],
                   ["recipes", "Recipes", Box],
                   ["server", "Servers", Server],
                   ["setup", "Setup", Terminal],
@@ -369,7 +370,7 @@ function AtlasWorkspace() {
           <div>
             <Layers size={18} />
             <h2>Model library</h2>
-            <Badge>{models.length} base models</Badge>
+            <Badge>{demo.installedModelList(models, "All").length} base models</Badge>
           </div>
         </div>
         <section className={`library ${collapsed ? "rail-collapsed" : ""}`}>
@@ -398,8 +399,7 @@ function AtlasWorkspace() {
                   ))}
                 </div>
                 <div className="model-list">
-                  {models
-                    .filter((m) => media === "All" || m.media === media)
+                  {demo.installedModelList(models, media)
                     .map((m) => (
                       <button
                         key={m.id}
@@ -411,21 +411,16 @@ function AtlasWorkspace() {
                           {m.media === "Image" ? <Image size={17} /> : <Video size={17} />}
                         </span>
                         <span className="model-copy">
-                          <strong>{m.name}</strong>
-                          <span>
-                            <code>{m.version}</code>
-                            <span className={m.installed ? "installed-text" : ""}>
-                              {m.installed ? "Installed" : "Not installed"}
-                            </span>
+                          <strong>{m.name} <code>{m.version}</code></strong>
+                          <span className="model-asset-stats" aria-label={`Installed assets for ${m.name} ${m.version}`}>
+                            {demo.modelAssetStats(assets, m.id).map((stat) => (
+                              <span key={stat.label} title={`${stat.type}: ${stat.count} installed`}>
+                                {stat.label} <b>{stat.count}</b>
+                              </span>
+                            ))}
                           </span>
                         </span>
-                        {m.installed ? (
-                          <span className="tiny-check">
-                            <Check size={11} />
-                          </span>
-                        ) : (
-                          <ChevronRight size={13} />
-                        )}
+                        <ChevronRight size={13} />
                       </button>
                     ))}
                 </div>
@@ -445,9 +440,6 @@ function AtlasWorkspace() {
                 <div className="model-title">
                   <h2>{model.name}</h2>
                   <Badge>{model.version}</Badge>
-                  <Badge tone={model.installed ? "success" : "neutral"}>
-                    {model.installed ? "Installed" : "Available"}
-                  </Badge>
                 </div>
                 <p>
                   {model.media === "Image"

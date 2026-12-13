@@ -43,3 +43,4 @@ use the editor.
 - Scope floating asset actions through `assetSelection` to visible results and server status; bulk removal updates the server scan atomically so catalog derivation stays consistent.
 - Keep selection-bar visibility separate from selected IDs in the workspace store, so clearing selection does not dismiss the bar.
 - Handle asset selection on the card with keyboard support, excluding nested action controls so Delete and Download never toggle selection.
+- Derive installed-only sidebar models and per-type installed asset counts from shared state using the pure Atlas helpers; keep uninstalled choices in the installation dialog so hiding them never removes installation access.

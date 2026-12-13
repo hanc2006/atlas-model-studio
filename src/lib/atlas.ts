@@ -57,6 +57,18 @@ export function filterAssets(
 export function toggleSelection(ids: string[], id: string) {
   return ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
 }
+export function installedModelList(list: Model[], media: string) {
+  return list.filter((m) => m.installed && (media === "All" || m.media === media));
+}
+export function modelAssetStats(list: Asset[], modelId: string) {
+  return [
+    ["CK", "Checkpoints"], ["LR", "LoRAs"], ["WF", "Workflows"],
+    ["CN", "Nodes"], ["CH", "Characters"],
+  ].map(([label, type]) => ({
+    label: label!, type: type!,
+    count: list.filter((a) => a.model === modelId && a.installed && a.type === type).length,
+  }));
+}
 /** Bulk actions are scoped to the visible results and the asset's server status. */
 export function assetSelection(visible: Asset[], ids: string[]) {
   const selected = visible.filter((a) => ids.includes(a.id));

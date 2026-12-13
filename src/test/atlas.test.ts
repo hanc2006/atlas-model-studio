@@ -29,6 +29,16 @@ const backup: a.Backup = {
   tokens: { hf: "demo-hf", github: "demo-gh" },
 };
 describe("Atlas demo rules", () => {
+  it("lists only installed models and respects the media filter", () => {
+    expect(a.installedModelList(a.models, "All").map((m) => m.id)).toEqual(["qwen21", "krea2"]);
+    expect(a.installedModelList(a.models, "Video")).toEqual([]);
+    expect(a.installedModelList(a.models.map((m) => m.id === "wan" ? { ...m, installed: true } : m), "Video").map((m) => m.id)).toEqual(["wan"]);
+  });
+  it("counts only installed assets for the selected model by type", () => {
+    expect(a.modelAssetStats(catalog.assets, "krea2").map((s) => [s.label, s.count])).toEqual([
+      ["CK", 1], ["LR", 1], ["WF", 0], ["CN", 0], ["CH", 0],
+    ]);
+  });
   it("keeps model versions separate", () => {
     const names = (id: string) =>
       a.filterAssets(catalog.assets, id, "Checkpoints", "All", "").map((x) => x.file);

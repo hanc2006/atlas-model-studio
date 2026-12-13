@@ -12,6 +12,7 @@ export type DialogKind =
   | "setup"
   | "export"
   | "progress"
+  | "install"
   | null;
 export type Job = { title: string; ids: string[]; modelId: string | null };
 export type DialogState = {
