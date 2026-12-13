@@ -569,19 +569,30 @@ function AtlasWorkspace() {
                               <article
                                 key={a.id}
                                 className={`asset-card ${selected.includes(a.id) ? `is-selected ${a.installed ? "selected-installed" : ""}` : ""}`}
+                                role="button"
+                                tabIndex={0}
+                                aria-label={`Select ${a.name}`}
+                                aria-pressed={selected.includes(a.id)}
+                                onClick={(event) => {
+                                  if ((event.target as HTMLElement).closest("button, a")) return;
+                                  setSelectionOpen(true);
+                                  setSelected((prev) => demo.toggleSelection(prev, a.id));
+                                }}
+                                onKeyDown={(event) => {
+                                  if (event.target !== event.currentTarget) return;
+                                  if (event.key === "Enter" || event.key === " ") {
+                                    event.preventDefault();
+                                    setSelectionOpen(true);
+                                    setSelected((prev) => demo.toggleSelection(prev, a.id));
+                                  }
+                                }}
                               >
                                 <div className="asset-card-top">
-                                  <button
-                                    type="button"
-                                    className={`asset-symbol ${a.type.toLowerCase()}`}
-                                    aria-label={`Select ${a.name}`}
-                                    aria-pressed={selected.includes(a.id)}
-                                    title={`${a.type} · Click to select`}
-                                    onClick={() => {
-                                      setSelectionOpen(true);
-                                      setSelected((prev) => demo.toggleSelection(prev, a.id));
-                                    }}
-                                  >
+                                  <div className="asset-icon-column">
+                                    <span
+                                      className={`asset-symbol ${a.type.toLowerCase()}`}
+                                      title={a.type}
+                                    >
                                     {a.type === "Checkpoints"
                                       ? "CK"
                                       : a.type === "LoRAs"
@@ -591,7 +602,9 @@ function AtlasWorkspace() {
                                           : a.type === "Nodes"
                                             ? "CN"
                                             : "CH"}
-                                  </button>
+                                    </span>
+                                    {a.external && <Badge>EXTERNAL</Badge>}
+                                  </div>
                                   <div className="asset-card-copy">
                                     <h4 title={a.name}>{a.name}</h4>
                                     <span className="asset-repo">{a.repo}</span>
@@ -601,7 +614,6 @@ function AtlasWorkspace() {
                                 <footer>
                                   <span>
                                     <code>{a.size}</code>
-                                    {a.external && <Badge>EXTERNAL</Badge>}
                                   </span>
                                   {a.installed ? (
                                     <Btn

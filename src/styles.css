@@ -970,6 +970,9 @@ input[type="checkbox"] {
   gap: 11px;
 }
 .asset-card {
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 9px;
@@ -981,7 +984,6 @@ input[type="checkbox"] {
 }
 .asset-card:hover {
   border-color: var(--subtle);
-  transform: translateY(-1px);
 }
 .asset-card.is-selected {
   border-color: var(--primary);
@@ -1022,10 +1024,24 @@ input[type="checkbox"] {
   background: color-mix(in oklch, var(--purple) 7%, var(--card));
 }
 .asset-card-copy { min-width: 0; flex: 1; }
+.asset-icon-column {
+  width: 44px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.asset-card .asset-icon-column .atlas-badge {
+  width: 100%;
+  padding: 2px 0;
+  font-size: 6px;
+  text-align: center;
+}
 .asset-symbol:hover { border-color: var(--primary); }
-.asset-symbol[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
-.selected-installed .asset-symbol[aria-pressed="true"] { border-color: var(--destructive); color: var(--destructive); }
-.asset-symbol:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.asset-card[aria-pressed="true"] .asset-symbol { border-color: var(--primary); color: var(--primary); }
+.selected-installed[aria-pressed="true"] .asset-symbol { border-color: var(--destructive); color: var(--destructive); }
+.asset-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .asset-card h4 {
   font-size: 11px;
   font-weight: 550;
@@ -1048,9 +1064,14 @@ input[type="checkbox"] {
   color: var(--muted-foreground);
   line-height: 1.6;
   margin: 6px 0 0;
-  min-height: 29px;
+  height: 4.8em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 .asset-card footer {
+  margin-top: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;

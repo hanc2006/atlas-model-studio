@@ -42,3 +42,4 @@ use the editor.
 - Keep source editing and validation in the dedicated sources dialog; Configuration uses `catalog-summary.tsx` to render saved state only, so unsaved drafts never affect the summary. Preview visibility lives in the Zustand dialog state to preserve drafts while inspecting import results.
 - Scope floating asset actions through `assetSelection` to visible results and server status; bulk removal updates the server scan atomically so catalog derivation stays consistent.
 - Keep selection-bar visibility separate from selected IDs in the workspace store, so clearing selection does not dismiss the bar.
+- Handle asset selection on the card with keyboard support, excluding nested action controls so Delete and Download never toggle selection.

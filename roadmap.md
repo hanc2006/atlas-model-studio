@@ -1,4 +1,5 @@
 # Asset card restyle
+- [x] Align card contents, enable whole-card selection, and move External beneath the icon; verified at 1280px, 1783px, and 390px with all 32 tests passing.
 - [x] Replace icons and checkboxes with clickable letter badges.
 - [x] Compact cards and show red Delete actions for installed assets.
 - [x] Verify selection, deletion confirmation, grid and list layouts on desktop and phone; all 32 tests pass.
