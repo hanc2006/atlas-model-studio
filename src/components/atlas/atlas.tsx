@@ -258,7 +258,7 @@ function AtlasWorkspace() {
           </div>
         </div>
         <section className="overview-grid" aria-label="Server overview">
-          <article className="overview-card">
+          <article className="overview-card remote-server-card">
             <div className="card-label">
               <span>
                 <Server size={15} />
@@ -288,18 +288,12 @@ function AtlasWorkspace() {
                 <strong>62 GB</strong>
               </div>
             </div>
-            <div className="overview-bottom">
-              <span>Ubuntu 24.04.5 LTS</span>
-              <span>
-                Python <b>3.12.3</b>
-              </span>
-            </div>
           </article>
-          <article className="overview-card">
+          <article className="overview-card environment-card">
             <div className="card-label">
               <span>
                 <HardDrive size={15} />
-                DISK SPACE
+                ENVIRONMENT
               </span>
               <span className="small-blue">3% used</span>
             </div>
@@ -316,6 +310,10 @@ function AtlasWorkspace() {
             <div className="overview-bottom">
               <code>/workspace</code>
               <span>10 GB in use</span>
+            </div>
+            <div className="environment-software">
+              <span>Ubuntu 24.04.5 LTS</span>
+              <span>Python <b>3.12.3</b></span>
             </div>
           </article>
           <article className="overview-card">
