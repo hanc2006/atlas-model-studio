@@ -12,6 +12,18 @@ The bridge runs on your own computer, exactly like the old server, and Atlas in 
 
 If you would rather host the bridge on a always-on machine so Atlas works from any device, reject the plan and say so; the bridge stays the same, only the connection and protection parts change.
 
+## First step: README
+
+Before any code changes, rewrite `README.md` (it is still the default template text) with:
+
+- What Model Atlas is: a remote ComfyUI installer and model manager for AI image and video generation on GPU servers.
+- Features as they exist today: server overview cards, installed base models, the per-server composable catalog and its sources, the Catalog and Online tabs with live Hugging Face and Civitai search, Smart Download, recipes, settings, export, logs and the floating ComfyUI panel.
+- What is real and what is simulated today, stated plainly.
+- Backend: the hosted app's own server part (online search, shared Civitai token) and the Atlas Bridge described below, with how to start it and why SSH runs there.
+- How the project is organised and how to run it and its tests.
+
+The bridge section is updated again at the end, once the bridge exists, so the README never describes something that is not there.
+
 ## What you will get
 
 1. **Atlas Bridge**: one file, `bridge/atlas-bridge.mjs`, plus `bridge/setup_comfyui.py`. Start it with `node atlas-bridge.mjs`. It prints a pairing code on start.
@@ -24,6 +36,7 @@ If you would rather host the bridge on a always-on machine so Atlas works from a
 
 ## Build order
 
+0. README rewrite.
 1. Bridge file, cut down from your `server.mjs` to the SSH parts only: connection test and probe, install job, live stream, cancel, job status, ComfyUI start/stop/status.
 2. Protection for the bridge: pairing code required on every call, only Atlas addresses accepted, listens on 127.0.0.1 only.
 3. Detached remote install with log and process files on the server, plus reattach.
