@@ -573,6 +573,10 @@ function AtlasWorkspace() {
                     </Btn>
                   </div>
                 </div>
+                <div className="asset-availability-summary" aria-label="Asset availability totals">
+                  <span>Installed <Badge tone="success">{installed.length}</Badge></span>
+                  <span>Available <Badge>{available.length}</Badge></span>
+                </div>
                 <div className="asset-scroll">
                   {filtered.length === 0 && (
                     <div className="empty-state">
@@ -584,23 +588,8 @@ function AtlasWorkspace() {
                       </Btn>
                     </div>
                   )}
-                  {[
-                    [installed, "Installed"],
-                    [available, "Available"],
-                  ].map(([items, title]) => {
-                    const rows = items as demo.Asset[];
-                    return (
-                      rows.length > 0 && (
-                        <section className="asset-section" key={String(title)}>
-                          <div className="section-heading">
-                            <h3>
-                              {title === "Installed" && <span className="dot" />}
-                              {String(title)}
-                              <span>{rows.length}</span>
-                            </h3>
-                          </div>
-                          <div className={`asset-grid ${view === "list" ? "list-view" : ""}`}>
-                            {rows.map((a) => (
+                  <div className={`asset-grid ${view === "list" ? "list-view" : ""}`}>
+                            {filtered.map((a) => (
                               <article
                                 key={a.id}
                                 className={`asset-card ${selected.includes(a.id) ? `is-selected ${a.installed ? "selected-installed" : ""}` : ""}`}
@@ -643,6 +632,7 @@ function AtlasWorkspace() {
                                   <div className="asset-card-copy">
                                     <h4 title={a.name}>{a.name}</h4>
                                     <span className="asset-repo">
+                                      {a.installed && <Badge tone="success"><Check size={10} aria-hidden /> Installed</Badge>}
                                       {a.external && view === "list" ? <Badge>EXTERNAL</Badge> : a.repo}
                                     </span>
                                     <p>
@@ -676,11 +666,7 @@ function AtlasWorkspace() {
                                 </footer>
                               </article>
                             ))}
-                          </div>
-                        </section>
-                      )
-                    );
-                  })}
+                  </div>
                   <div className="library-note">
                     <HardDrive size={13} />
                     Demo downloads only. No remote files are changed.<Badge>DEMO</Badge>
