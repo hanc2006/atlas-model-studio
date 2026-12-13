@@ -506,6 +506,43 @@ input[type="checkbox"] {
 .base-summary > .card-label {
   margin-bottom: 15px;
 }
+.model-bar-caption {
+  font-size: 10px;
+  color: var(--muted-foreground);
+  margin: 0 0 17px;
+}
+.model-distribution {
+  display: flex;
+  height: 16px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--secondary);
+  margin-bottom: 22px;
+}
+.model-distribution-segment {
+  flex-basis: 0;
+  min-width: 8px;
+  border: 0;
+  padding: 0;
+  background: var(--primary);
+  cursor: pointer;
+}
+.model-distribution-segment:nth-child(5n + 2) { background: var(--success); }
+.model-distribution-segment:nth-child(5n + 3) { background: var(--warning); }
+.model-distribution-segment:nth-child(5n + 4) { background: var(--purple); }
+.model-distribution-segment:nth-child(5n + 5) { background: var(--destructive); }
+.model-distribution-segment:hover { filter: brightness(1.15); }
+.model-distribution-segment:focus-visible { outline: 2px solid var(--foreground); outline-offset: -3px; }
+.model-distribution-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px color-mix(in oklch, var(--background) 40%, transparent);
+  padding: 12px;
+}
 .base-summary > button {
   width: 100%;
   display: flex;

@@ -44,3 +44,4 @@ use the editor.
 - Require a nonempty visible selection for the floating asset action bar; keep explicit dismissal in the workspace store so empty or filtered-out selections cannot leave orphaned actions.
 - Handle asset selection on the card with keyboard support, excluding nested action controls so Delete and Download never toggle selection.
 - Derive installed-only sidebar models and per-type installed asset counts from shared state using the pure Atlas helpers; keep uninstalled choices in the installation dialog so hiding them never removes installation access.
+- Derive overview model-bar segments and tooltip counts from shared installed models and assets; size segments by model size and reuse modelAssetStats to avoid separate summary fixtures.

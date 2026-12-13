@@ -38,6 +38,7 @@ import {
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 import * as demo from "@/lib/atlas";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Btn, Badge, Modal } from "./shared";
 import { AtlasDialogs } from "./dialogs";
 import { ComfyPanel } from "./comfy-panel";
@@ -343,18 +344,33 @@ function AtlasWorkspace() {
                 {models.filter((m) => m.installed).length} / {models.length}
               </Badge>
             </div>
-            {models
-              .filter((m) => m.installed)
-              .slice(0, 3)
-              .map((m) => (
-                <button key={m.id} onClick={() => update({ model: m.id })}>
-                  <span className="dot" />
-                  <span>
-                    {m.name} <code>{m.version}</code>
-                  </span>
-                  <span className="model-size">{m.size} GB</span>
-                </button>
-              ))}
+            <p className="model-bar-caption">Installed models on this server</p>
+            <TooltipProvider delayDuration={100} disableHoverableContent>
+              <div className="model-distribution" role="group" aria-label="Installed model distribution">
+                {demo.installedModelList(models, "All").map((m) => (
+                  <Tooltip key={m.id}>
+                    <TooltipTrigger asChild>
+                      <button
+                        className="model-distribution-segment"
+                        style={{ flexGrow: m.size }}
+                        aria-label={`View ${m.name} ${m.version}`}
+                        onClick={() => update({ model: m.id })}
+                      />
+                    </TooltipTrigger>
+                    <TooltipContent className="model-distribution-tooltip">
+                      <strong>{m.name} {m.version}</strong>
+                      <span>{m.size} GB</span>
+                      <span>{assets.filter((asset) => asset.model === m.id && asset.installed).length} installed assets</span>
+                      <div className="model-asset-stats">
+                        {demo.modelAssetStats(assets, m.id).map((stat) => (
+                          <span key={stat.label}>{stat.label} <b>{stat.count}</b></span>
+                        ))}
+                      </div>
+                    </TooltipContent>
+                  </Tooltip>
+                ))}
+              </div>
+            </TooltipProvider>
             <button
               className="summary-link"
               onClick={() => {
