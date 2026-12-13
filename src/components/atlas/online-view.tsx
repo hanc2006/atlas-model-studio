@@ -394,17 +394,17 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
                     <div className="asset-card-copy">
                       <h4 title={r.name}>{r.name}</h4>
                       <div className="online-card-meta">
-                      <span className="asset-repo online-origin">
-                        <Badge tone={r.site === "civitai" ? "purple" : "warning"}>
-                          {siteName(r.site)}
-                        </Badge>
-                        <span className="online-owner">{r.author || "unknown"}</span>
-                      </span>
-                      {r.type === "LoRAs" && r.tasks.length > 0 && (
-                        <div className="online-task-labels" aria-label="Generation tasks">
-                          {r.tasks.map((task) => <Badge key={task}>{task}</Badge>)}
+                        <div className="asset-repo online-origin">
+                          <Badge tone={r.site === "civitai" ? "purple" : "warning"}>
+                            {siteName(r.site)}
+                          </Badge>
+                          {r.type === "LoRAs" && r.tasks.length > 0 && (
+                            <div className="online-task-labels" aria-label="Generation tasks">
+                              {r.tasks.map((task) => <Badge key={task}>{task}</Badge>)}
+                            </div>
+                          )}
+                          <span className="online-owner">{r.author || "unknown"}</span>
                         </div>
-                      )}
                       </div>
                       <p>{r.description || r.tags.join(" · ")}</p>
                     </div>

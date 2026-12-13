@@ -3013,6 +3013,7 @@ progress::-webkit-progress-value {
   flex-shrink: 0;
 }
 .list-view .online-card p {
+  max-width: min(480px, 85%);
   display: block;
   height: 1.6em;
   white-space: nowrap;
