@@ -2985,6 +2985,16 @@ progress::-webkit-progress-value {
   align-items: center;
   gap: 8px;
 }
+.online-task-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.online-task-labels .atlas-badge {
+  font-size: 8px;
+  text-transform: none;
+}
 .online-stats {
   display: flex;
   align-items: center;

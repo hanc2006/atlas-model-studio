@@ -48,6 +48,8 @@ export type OnlineResult = {
   commit: string;
   description: string;
   tags: string[];
+  /** Declared generation tasks; an empty list means the site did not specify them. */
+  tasks: string[];
   license: string;
   triggers: string[];
   previews: string[];
@@ -142,6 +144,22 @@ export function stripHtml(html: string, max = 1200) {
   return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
 }
 
+/** Read explicit task metadata, not guesses from model names or descriptions. */
+export function generationTasks(values: string[]) {
+  const aliases: Record<string, string> = {
+    "text-to-image": "text-to-image", "text-image": "text-to-image", txt2img: "text-to-image", t2i: "text-to-image",
+    "image-to-image": "image-to-image", img2img: "image-to-image", i2i: "image-to-image",
+    "text-to-video": "text-to-video", t2v: "text-to-video",
+    "image-to-video": "image-to-video", i2v: "image-to-video",
+    inpainting: "inpainting", outpainting: "outpainting",
+  };
+  return [...new Set(values.flatMap((value) => {
+    const key = value.trim().toLowerCase().replace(/[_\s]+/g, "-");
+    const task = aliases[key];
+    return task ? [task] : [];
+  }))];
+}
+
 /** Hugging Face model (search item or detail) to the shared result shape. */
 export function normalizeHf(input: unknown): OnlineResult | null {
   const d = rec(input);
@@ -199,6 +217,7 @@ export function normalizeHf(input: unknown): OnlineResult | null {
     commit: str(d["sha"]).slice(0, 7),
     description: facts.length ? `Hugging Face model · ${facts.join(" · ")}` : "Hugging Face model",
     tags: tags.filter((t) => !/^(base_model|license|region|arxiv):/.test(t)).slice(0, 12),
+    tasks: generationTasks([str(d["pipeline_tag"]), ...tags]),
     license: (tags.find((t) => t.startsWith("license:")) ?? "").replace("license:", ""),
     triggers: [],
     previews: [],
@@ -264,6 +283,10 @@ export function normalizeCivitai(input: unknown): OnlineResult | null {
     commit: num(first["id"]) ? `v${num(first["id"])}` : "",
     description: stripHtml(str(d["description"])),
     tags: strings(d["tags"]).slice(0, 12),
+    tasks: generationTasks([
+      ...strings(d["tags"]),
+      ...versions.flatMap((v) => str(v["baseModel"]).split(/[\s-]+/).filter((token) => /^(i2v|t2v)$/i.test(token))),
+    ]),
     license: strings(d["allowCommercialUse"]).length ? "Commercial use allowed" : "",
     triggers: [...new Set(versions.flatMap((v) => strings(v["trainedWords"])))].slice(0, 8),
     previews,

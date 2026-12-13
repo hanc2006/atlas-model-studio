@@ -55,6 +55,19 @@ const civitaiRaw = {
 };
 
 describe("online search", () => {
+  it("reads declared generation tasks without changing LoRA asset types", () => {
+    expect(o.normalizeHf(hfRaw)).toMatchObject({ type: "LoRAs", tasks: ["text-to-image"] });
+    expect(o.normalizeHf({ ...hfRaw, pipeline_tag: "image-to-image", tags: ["lora", "text-to-image"] })?.tasks)
+      .toEqual(["image-to-image", "text-to-image"]);
+    expect(o.normalizeCivitai(civitaiRaw)).toMatchObject({ type: "LoRAs", tasks: ["image-to-video"] });
+    expect(o.normalizeCivitai({ ...civitaiRaw, tags: ["img2img", "text-image"], modelVersions: [] })?.tasks)
+      .toEqual(["image-to-image", "text-to-image"]);
+  });
+  it("does not guess tasks from unrelated tags or a LoRA description", () => {
+    expect(o.generationTasks(["portrait", "image", "concept", "text-to-image", "t2i"])).toEqual(["text-to-image"]);
+    expect(o.normalizeCivitai({ ...civitaiRaw, description: "A text-to-image style", modelVersions: [] })?.tasks).toEqual([]);
+    expect(o.normalizeHf({ ...hfRaw, pipeline_tag: "", tags: ["lora"] })?.tasks).toEqual([]);
+  });
   it("requires at least 3 non-whitespace characters before searching", () => {
     expect(o.canSearchOnline("")).toBe(false);
     expect(o.canSearchOnline("  ab  ")).toBe(false);

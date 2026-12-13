@@ -399,6 +399,11 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
                           {siteName(r.site)}
                         </Badge>
                       </span>
+                      {r.type === "LoRAs" && r.tasks.length > 0 && (
+                        <div className="online-task-labels" aria-label="Generation tasks">
+                          {r.tasks.map((task) => <Badge key={task}>{task}</Badge>)}
+                        </div>
+                      )}
                       <p>{r.description || r.tags.join(" · ")}</p>
                     </div>
                   </div>
@@ -593,6 +598,16 @@ function Detail({
             <dt>Type</dt>
             <dd>{result.type}</dd>
           </div>
+          {result.type === "LoRAs" && (
+            <div>
+              <dt>Generation tasks</dt>
+              <dd className="online-task-labels">
+                {result.tasks.length > 0
+                  ? result.tasks.map((task) => <Badge key={task}>{task}</Badge>)
+                  : "Not declared"}
+              </dd>
+            </div>
+          )}
           <div>
             <dt>Popularity</dt>
             <dd>

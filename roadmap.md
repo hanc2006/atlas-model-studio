@@ -1,4 +1,5 @@
 # Online asset search
+- [x] Show declared generation-task labels on LoRA cards and details without changing asset types; live Hugging Face checks passed on desktop and phone, with 49 tests passing.
 - [x] Add the shared Civitai token to authenticated live searches and result details.
 - [x] Add Civitai connection status, token verification and a civitai.red link to Authentication; verified with 12 live results, result details and phone layout.
 - [x] Require at least 3 characters for online search and show an empty prompt below that limit.
