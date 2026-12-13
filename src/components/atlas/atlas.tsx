@@ -277,6 +277,17 @@ function AtlasWorkspace() {
                 Driver <b>595.112.13</b>
               </span>
             </div>
+            <div className="server-resources">
+              <div>
+                <span>vCPU</span>
+                <strong>12</strong>
+                <small>AMD EPYC 7443 24-Core Processor</small>
+              </div>
+              <div>
+                <span>Memory</span>
+                <strong>62 GB</strong>
+              </div>
+            </div>
             <div className="overview-bottom">
               <span>Ubuntu 24.04.5 LTS</span>
               <span>
