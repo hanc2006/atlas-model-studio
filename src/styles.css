@@ -1110,6 +1110,7 @@ input[type="checkbox"] {
 .list-view .asset-card-top {
   margin: 0;
   grid-row: 1;
+  align-items: center;
 }
 .list-view .asset-card h4 {
   margin: 0;
@@ -1123,6 +1124,8 @@ input[type="checkbox"] {
 .list-view .asset-card footer {
   grid-column: 2;
   grid-row: 1;
+  margin-top: 0;
+  align-self: center;
   border: 0;
   padding: 0;
 }
