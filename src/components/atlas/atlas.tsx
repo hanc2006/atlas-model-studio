@@ -80,6 +80,7 @@ function AtlasWorkspace() {
   const [dialog, setDialog] = useAtlasState("dialog");
   const [menu, setMenu] = useAtlasState("menu");
   const [selected, setSelected] = useAtlasState("selected");
+  const [selectionOpen, setSelectionOpen] = useAtlasState("selectionOpen");
   const [collapsed, setCollapsed] = useAtlasState("collapsed");
   const [view, setView] = useAtlasState("view");
   const [notice, setNotice] = useAtlasState("notice");
@@ -111,6 +112,7 @@ function AtlasWorkspace() {
   const update = (patch: Partial<typeof search>) => {
     void navigate({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: true });
     setSelected([]);
+    setSelectionOpen(false);
   };
   const start = (title: string, ids: string[], modelId: string | null = null) => {
     setJob({ title, ids, modelId });
@@ -125,6 +127,7 @@ function AtlasWorkspace() {
         );
     }
     setSelected([]);
+    setSelectionOpen(false);
     setNotice("Demo installation complete. Your workspace is up to date.");
   };
   const backup: demo.Backup = {
@@ -502,6 +505,9 @@ function AtlasWorkspace() {
                       value={search.q ?? ""}
                       onChange={(e) => update({ q: e.target.value })}
                     />
+                    <span className="asset-search-total" aria-live="polite">
+                      {filtered.length} assets
+                    </span>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button
@@ -525,9 +531,6 @@ function AtlasWorkspace() {
                         </DropdownMenuRadioGroup>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                    <span className="asset-search-total" aria-live="polite">
-                      {filtered.length} assets
-                    </span>
                   </div>
                   <div className="view-buttons">
                     <Btn
@@ -576,7 +579,7 @@ function AtlasWorkspace() {
                             {rows.map((a) => (
                               <article
                                 key={a.id}
-                                className={`asset-card ${selected.includes(a.id) ? "is-selected" : ""}`}
+                                className={`asset-card ${selected.includes(a.id) ? `is-selected ${a.installed ? "selected-installed" : ""}` : ""}`}
                               >
                                 <div className="asset-card-top">
                                   <span className={`asset-symbol ${a.type.toLowerCase()}`}>
@@ -611,9 +614,10 @@ function AtlasWorkspace() {
                                     aria-label={`Select ${a.name}`}
                                     type="checkbox"
                                     checked={selected.includes(a.id)}
-                                    onChange={() =>
-                                      setSelected((prev) => demo.toggleSelection(prev, a.id))
-                                    }
+                                    onChange={() => {
+                                      setSelectionOpen(true);
+                                      setSelected((prev) => demo.toggleSelection(prev, a.id));
+                                    }}
                                   />
                                 </div>
                                 <h4>{a.name}</h4>
@@ -702,45 +706,51 @@ function AtlasWorkspace() {
           </span>
         </footer>
       </main>
-      {model.installed &&
-        selection.selected.length > 0 &&
-        !dialog &&
-        !remove &&
-        bulkRemove.length === 0 && (
-          <div className="asset-action-bar" role="region" aria-label="Selected asset actions">
-            <span className="asset-selected-total" aria-live="polite">
-              {selection.selected.length} selected
+      {model.installed && selectionOpen && !dialog && !remove && bulkRemove.length === 0 && (
+        <div className="asset-action-bar" role="region" aria-label="Selected asset actions">
+          <Btn
+            tone="ghost"
+            aria-pressed={selection.allSelected}
+            onClick={() => setSelected(selection.toggled)}
+          >
+            {selection.allSelected ? "Clear" : "All"}
+          </Btn>
+          <Btn
+            tone="danger"
+            disabled={selection.remove.length === 0}
+            title="Remove selected installed assets from the demo server"
+            onClick={() => setBulkRemove(selection.remove)}
+          >
+            <Trash2 size={14} />
+            Delete
+            <span className="asset-action-count" aria-live="polite">
+              {selection.remove.length}
             </span>
-            <Btn
-              tone="ghost"
-              aria-pressed={selection.allSelected}
-              onClick={() => setSelected(selection.toggled)}
-            >
-              {selection.allSelected ? "Clear" : "All"}
-            </Btn>
-            <Btn
-              tone="danger"
-              disabled={selection.remove.length === 0}
-              title="Remove selected installed assets from the demo server"
-              onClick={() => setBulkRemove(selection.remove)}
-            >
-              <Trash2 size={14} />
-              Delete
-            </Btn>
-            <Btn
-              tone="primary"
-              disabled={selection.download.length === 0}
-              title="Simulate downloading selected available assets"
-              onClick={() => start("Download selected assets", selection.download)}
-            >
-              <Download size={14} />
-              Download
-            </Btn>
-            <Btn tone="ghost" aria-label="Clear selection" onClick={() => setSelected([])}>
-              <X size={16} />
-            </Btn>
-          </div>
-        )}
+          </Btn>
+          <Btn
+            tone="primary"
+            disabled={selection.download.length === 0}
+            title="Simulate downloading selected available assets"
+            onClick={() => start("Download selected assets", selection.download)}
+          >
+            <Download size={14} />
+            Download
+            <span className="asset-action-count" aria-live="polite">
+              {selection.download.length}
+            </span>
+          </Btn>
+          <Btn
+            tone="ghost"
+            aria-label="Close selection bar"
+            onClick={() => {
+              setSelected([]);
+              setSelectionOpen(false);
+            }}
+          >
+            <X size={16} />
+          </Btn>
+        </div>
+      )}
       {notice && (
         <div className="toast" role="status">
           <Check size={17} />
@@ -804,6 +814,7 @@ function AtlasWorkspace() {
                 uninstallAssets(store, bulkRemove);
                 setBulkRemove([]);
                 setSelected([]);
+                setSelectionOpen(false);
                 setNotice("Selected installed assets removed from the demo server.");
               }}
             >

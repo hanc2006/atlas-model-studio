@@ -79,6 +79,15 @@ describe("Atlas demo rules", () => {
     expect(result.remove).toEqual([installed]);
     expect(a.assetSelection([installed, available], []).selected).toEqual([]);
   });
+  it("counts installed selections for Delete and available selections for Download after All and Clear", () => {
+    const visible = catalog.assets.filter((x) => x.model === "qwen21");
+    const all = a.assetSelection(visible, a.assetSelection(visible, []).toggled);
+    expect(all.remove.length).toBe(4);
+    expect(all.download.length).toBe(5);
+    const clear = a.assetSelection(visible, all.toggled);
+    expect(clear.remove.length).toBe(0);
+    expect(clear.download.length).toBe(0);
+  });
   it("bulk deletion removes selected server files and preserves unselected files and catalog entries", () => {
     const store = createAtlasStore();
     const installed = store

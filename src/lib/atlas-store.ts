@@ -89,6 +89,7 @@ export type AtlasState = {
   dialog: DialogKind;
   menu: boolean;
   selected: string[];
+  selectionOpen: boolean;
   collapsed: boolean;
   view: string;
   notice: string;
@@ -122,6 +123,7 @@ export function createAtlasStore() {
     dialog: null,
     menu: false,
     selected: [],
+    selectionOpen: false,
     collapsed: false,
     view: "grid",
     notice: "",

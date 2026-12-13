@@ -869,7 +869,7 @@ input[type="checkbox"] {
   width: auto;
   height: 33px;
   min-width: 105px;
-  border-radius: 0;
+  border-radius: 0 7px 7px 0;
   font-size: 10px;
 }
 .asset-search-total {
@@ -912,19 +912,15 @@ input[type="checkbox"] {
   box-shadow: 0 12px 40px var(--background);
   max-width: calc(100vw - 24px);
 }
-.asset-selected-total {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 0 12px 0 2px;
-  border-right: 1px solid var(--border);
-  white-space: nowrap;
-  color: var(--foreground);
-  font-size: 12px;
-  font-weight: 600;
-}
-.asset-selected-total svg {
-  color: var(--primary);
+.asset-action-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 .asset-action-bar .atlas-btn {
   white-space: nowrap;
@@ -987,6 +983,10 @@ input[type="checkbox"] {
 .asset-card.is-selected {
   border-color: var(--primary);
   background: color-mix(in oklch, var(--primary) 5%, var(--card));
+}
+.asset-card.is-selected.selected-installed {
+  border-color: var(--destructive);
+  background: color-mix(in oklch, var(--destructive) 5%, var(--card));
 }
 .asset-card-top {
   display: flex;
@@ -2612,11 +2612,6 @@ progress::-webkit-progress-value {
     font-size: 10px;
     padding: 6px 5px;
     gap: 4px;
-  }
-  .asset-selected-total {
-    font-size: 10px;
-    gap: 4px;
-    padding-right: 6px;
   }
   .asset-search .asset-status {
     min-width: 0;
