@@ -3249,3 +3249,22 @@ progress::-webkit-progress-value {
     animation: none;
   }
 }
+
+.online-tags .online-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.online-trigger button {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+}
+.online-trigger button:hover,
+.online-trigger button:focus-visible {
+  color: var(--primary);
+  background: var(--secondary);
+}

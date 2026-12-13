@@ -5,7 +5,9 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { formatDistanceToNow } from "date-fns";
 import {
   ArrowDown,
+  Check,
   ChevronDown,
+  Copy,
   Download,
   ExternalLink,
   Heart,
@@ -37,6 +39,30 @@ import { getOnlineAsset, searchOnlineAssets } from "@/lib/online-search.function
 import { Badge, Btn } from "./shared";
 
 const route = getRouteApi("/");
+
+function TriggerWord({ word }: { word: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(t);
+  }, [copied]);
+  return (
+    <code className="online-trigger">
+      {word}
+      <button
+        type="button"
+        aria-label={copied ? `Copied ${word}` : `Copy ${word}`}
+        title={copied ? "Copied" : "Copy"}
+        onClick={() => {
+          void navigator.clipboard?.writeText(word).then(() => setCopied(true));
+        }}
+      >
+        {copied ? <Check size={11} /> : <Copy size={11} />}
+      </button>
+    </code>
+  );
+}
 const sites = ["All sites", "Hugging Face", "Civitai"];
 const types = ["All types", ...online.onlineTypes];
 const symbol = (type: string) => (type === "Checkpoints" ? "CK" : type === "LoRAs" ? "LR" : "WF");
@@ -571,7 +597,7 @@ function Detail({
               <dt>Trigger words</dt>
               <dd className="online-tags">
                 {result.triggers.map((t) => (
-                  <code key={t}>{t}</code>
+                  <TriggerWord key={t} word={t} />
                 ))}
               </dd>
             </div>
