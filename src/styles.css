@@ -2970,7 +2970,7 @@ progress::-webkit-progress-value {
   gap: 6px;
   min-width: 0;
 }
-.online-origin > span:first-child {
+.online-origin .online-owner {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3036,15 +3036,6 @@ progress::-webkit-progress-value {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.list-view .online-card .online-download {
-  border: 1px solid var(--primary);
-  background: color-mix(in oklch, var(--primary) 10%, transparent);
-  color: var(--primary);
-  border-radius: 5px;
-  min-height: 26px;
-  padding: 4px 7px;
-  font-size: 10px;
 }
 @media (max-width: 600px) {
   .list-view .asset-card.online-card {

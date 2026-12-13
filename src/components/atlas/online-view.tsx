@@ -365,7 +365,7 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
           <div className={`asset-grid online-grid ${view === "list" ? "list-view" : ""}`}>
             {results.map((r) => {
               const status = online.onlineStatus(r, sources, server, assets);
-              const size = r.files.find((f) => f.primary)?.size || r.files.find((f) => f.size > 0)?.size || 0;
+              const size = r.files.find((f) => f.primary)?.size ?? 0;
               return (
                 <article
                   key={r.key}
@@ -395,10 +395,10 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
                       <h4 title={r.name}>{r.name}</h4>
                       <div className="online-card-meta">
                       <span className="asset-repo online-origin">
-                        {view === "grid" && <span>{r.author || "unknown"}</span>}
-                        <Badge tone={r.site === "civitai" ? "purple" : "warning"}>
+                                                <Badge tone={r.site === "civitai" ? "purple" : "warning"}>
                           {siteName(r.site)}
                         </Badge>
+                        <span className="online-owner">{r.author || "unknown"}</span>
                       </span>
                       {r.type === "LoRAs" && r.tasks.length > 0 && (
                         <div className="online-task-labels" aria-label="Generation tasks">
@@ -412,7 +412,7 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
                   <footer>
                     <span>
                       <code className="online-stats">
-                        {view === "grid" && size > 0 && <span>{demo.formatSize(size)}</span>}
+                        {size > 0 && <span>{demo.formatSize(size)}</span>}
                         <span title={`${r.downloads.toLocaleString("en-US")} downloads`}>
                           <ArrowDown size={9} aria-hidden />
                           {online.compactCount(r.downloads)}
@@ -431,8 +431,7 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
                       <span className="online-card-actions">
                         {status.inCatalog && <Badge tone="blue">IN CATALOG</Badge>}
                         <Btn
-                          tone={view === "list" ? "primary" : "ghost"}
-                          className="online-download"
+                          tone="ghost"
                           aria-label={`Smart Download ${r.name}`}
                           disabled={busy !== ""}
                           onClick={() => void smart(r)}
@@ -442,7 +441,7 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
                           ) : (
                             <Download size={14} />
                           )}
-                          {view === "list" && size > 0 ? demo.formatSize(size) : "Download"}
+                          Download
                         </Btn>
                       </span>
                     )}
