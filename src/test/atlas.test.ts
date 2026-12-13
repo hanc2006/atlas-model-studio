@@ -55,6 +55,17 @@ describe("Atlas demo rules", () => {
     expect(result.all.length).toBeGreaterThan(0);
     expect(result.all.length).toBeLessThan(catalog.assets.length);
   });
+  it("toggles All to select visible assets and Clear to deselect them", () => {
+    const visible = catalog.assets.slice(0, 3);
+    const partial = a.assetSelection(visible, [visible[0]!.id]);
+    expect(partial.allSelected).toBe(false);
+    expect(partial.toggled).toEqual(visible.map((x) => x.id));
+    const all = a.assetSelection(visible, partial.toggled);
+    expect(all.allSelected).toBe(true);
+    expect(all.toggled).toEqual([]);
+    expect(a.assetSelection([], []).allSelected).toBe(false);
+    expect(a.assetSelection([], []).toggled).toEqual([]);
+  });
   it("downloads only selected available assets and deletes only selected installed assets", () => {
     const installed = catalog.assets.find((x) => x.installed)!;
     const available = catalog.assets.find((x) => !x.installed)!;

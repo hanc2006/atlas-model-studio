@@ -63,6 +63,8 @@ export function assetSelection(visible: Asset[], ids: string[]) {
   return {
     selected,
     all: visible.map((a) => a.id),
+    allSelected: visible.length > 0 && selected.length === visible.length,
+    toggled: visible.length > 0 && selected.length === visible.length ? [] : visible.map((a) => a.id),
     download: selected.filter((a) => !a.installed).map((a) => a.id),
     remove: selected.filter((a) => a.installed),
   };

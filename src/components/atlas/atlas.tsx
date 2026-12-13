@@ -558,9 +558,9 @@ function AtlasWorkspace() {
                     </div>
                   )}
                   {[
-                    [installed, "Installed", "Ready on your server"],
-                    [available, "Available", "Discover something new"],
-                  ].map(([items, title, subtitle]) => {
+                    [installed, "Installed"],
+                    [available, "Available"],
+                  ].map(([items, title]) => {
                     const rows = items as demo.Asset[];
                     return (
                       rows.length > 0 && (
@@ -571,7 +571,6 @@ function AtlasWorkspace() {
                               {String(title)}
                               <span>{rows.length}</span>
                             </h3>
-                            <span>{String(subtitle)}</span>
                           </div>
                           <div className={`asset-grid ${view === "list" ? "list-view" : ""}`}>
                             {rows.map((a) => (
@@ -710,15 +709,14 @@ function AtlasWorkspace() {
         bulkRemove.length === 0 && (
           <div className="asset-action-bar" role="region" aria-label="Selected asset actions">
             <span className="asset-selected-total" aria-live="polite">
-              <Check size={15} />
               {selection.selected.length} selected
             </span>
             <Btn
               tone="ghost"
-              disabled={selection.selected.length === filtered.length}
-              onClick={() => setSelected(selection.all)}
+              aria-pressed={selection.allSelected}
+              onClick={() => setSelected(selection.toggled)}
             >
-              Select all
+              {selection.allSelected ? "Clear" : "All"}
             </Btn>
             <Btn
               tone="danger"
