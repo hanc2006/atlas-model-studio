@@ -1022,7 +1022,7 @@ input[type="checkbox"] {
   font-size: 7px;
   line-height: 1;
 }
-.asset-card-copy p .atlas-badge {
+.asset-repo .atlas-badge {
   display: inline-flex;
   vertical-align: middle;
   margin-right: 5px;

@@ -606,9 +606,10 @@ function AtlasWorkspace() {
                                   </div>
                                   <div className="asset-card-copy">
                                     <h4 title={a.name}>{a.name}</h4>
-                                    <span className="asset-repo">{a.repo}</span>
+                                    <span className="asset-repo">
+                                      {a.external && view === "list" ? <Badge>EXTERNAL</Badge> : a.repo}
+                                    </span>
                                     <p>
-                                      {a.external && view === "list" && <Badge>EXTERNAL</Badge>}
                                       {a.description}
                                     </p>
                                   </div>
