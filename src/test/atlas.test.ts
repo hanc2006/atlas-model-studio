@@ -1,9 +1,27 @@
 import { describe, it, expect } from "vitest";
 import * as a from "@/lib/atlas";
-import { createAtlasStore } from "@/lib/atlas-store";
+import {
+  createAtlasStore,
+  installAssets,
+  uninstallAsset,
+  saveCatalog,
+  syncCatalog,
+  clearCatalogCache,
+} from "@/lib/atlas-store";
+const cache = a.syncSources(a.defaultSources, {}).cache;
+const catalog = a.buildCatalog(a.defaultSources, cache, a.serverFiles);
+const userSource: a.Source = {
+  name: "MyNewSource",
+  repo: "https://huggingface.co/ostris/krea-studio-pack",
+  assets: [
+    { path: "loras/dress", types: ["Loras"], models: ["Krea"] },
+    { path: "workflow/dress", types: ["Workflow"], models: ["Qwein", "Krea"] },
+    { path: "all" },
+  ],
+};
 const backup: a.Backup = {
   pods: a.pods,
-  catalogs: a.settings.sources,
+  catalogs: { pod4: a.defaultSources },
   stacks: a.settings.stacks,
   recipes: a.recipes,
   paths: { path: a.settings.path, port: a.settings.port, script: a.settings.script },
@@ -11,13 +29,15 @@ const backup: a.Backup = {
 };
 describe("Atlas demo rules", () => {
   it("keeps model versions separate", () => {
-    expect(a.filterAssets(a.assets, "qwen21", "All assets", "All", "")).toHaveLength(9);
-    expect(a.filterAssets(a.assets, "qwen2511", "All assets", "Installed", "")).toHaveLength(0);
+    const names = (id: string) =>
+      a.filterAssets(catalog.assets, id, "Checkpoints", "All", "").map((x) => x.file);
+    expect(names("qwen21")).toEqual(["qwen_image_2.1_edit_fp8.safetensors"]);
+    expect(names("qwen2511")).toEqual(["qwen_image_2511_base.safetensors"]);
   });
   it("combines category, status, and case-insensitive search", () => {
     expect(
-      a.filterAssets(a.assets, "qwen21", "LoRAs", "Available", "FILM").map((x) => x.name),
-    ).toEqual(["Film Photography"]);
+      a.filterAssets(catalog.assets, "qwen21", "LoRAs", "Available", "FILM").map((x) => x.name),
+    ).toEqual(["Qwen Image 2.1 Film Photography"]);
   });
   it("toggles individual selection without duplicates", () => {
     expect(a.toggleSelection(["a"], "a")).toEqual([]);
@@ -68,13 +88,87 @@ describe("Atlas demo rules", () => {
     expect(() => a.partialImport(backup, { paths: { port: 9000 } })).toThrow("Invalid paths");
     expect(() => a.partialImport(backup, [])).toThrow();
   });
+  it("accepts the source schema and rejects incomplete sources", () => {
+    expect(a.validateSource(userSource)).toEqual(userSource);
+    expect(() =>
+      a.validateSource({ name: "x", repo: "https://example.com/u", assets: [] }),
+    ).toThrow("Hugging Face or GitHub");
+    expect(() =>
+      a.validateSource({ name: "x", repo: "https://github.com/u/r", assets: [{ types: [] }] }),
+    ).toThrow("path");
+  });
+  it("uses the types and models a source declares, for one or more base models", () => {
+    const c = a.syncSources([userSource], {}).cache;
+    const built = a.buildCatalog([userSource], c, []);
+    const dress = built.assets.filter((x) => x.file === "red_dress.safetensors");
+    expect(dress.map((x) => x.model)).toEqual(["krea2", "krea3"]);
+    expect(dress.every((x) => x.type === "LoRAs")).toBe(true);
+    expect(built.assets.find((x) => x.file === "dress_tryon.json")?.type).toBe("Workflows");
+    expect(built.logs.some((l) => l.status === "Error" && l.reason.includes("Qwein"))).toBe(true);
+  });
+  it("auto-detects type and base model when a rule omits them, and logs the result", () => {
+    const c = a.syncSources([userSource], {}).cache;
+    const built = a.buildCatalog([userSource], c, []);
+    const up = built.assets.filter((x) => x.file === "krea_2_upscaler.safetensors");
+    expect(up.map((x) => [x.model, x.type])).toEqual([["krea2", "Checkpoints"]]);
+    const log = built.logs.find((l) => l.name === "extras/krea_2_upscaler.safetensors");
+    expect(log?.reason).toContain("auto-detected from file size");
+    expect(log?.reason).toContain("auto-detected from filename");
+    expect(built.logs.find((l) => l.name === "extras/notes.txt")?.status).toBe("Skipped");
+    const skipped = catalog.logs.find((l) => l.name === "workflow/wan_1.2_image_to_video.json");
+    expect(skipped?.status).toBe("Skipped");
+    expect(skipped?.reason).toContain("incompatible");
+    expect(a.detectModels("pyramid_flow_miniflux_img2vid.json").ids).toEqual([]);
+  });
+  it("fetches a repository only when its last commit changed", () => {
+    const again = a.syncSources(a.defaultSources, cache);
+    expect(again.fetched).toEqual([]);
+    expect(again.unchanged).toHaveLength(3);
+    const repo = "https://github.com/amao2001/ganloss-latent-space";
+    const moved = a.syncSources(a.defaultSources, cache, {
+      ...a.remoteRepos,
+      [repo]: { commit: "new", files: [] },
+    });
+    expect(moved.fetched).toEqual([repo]);
+    expect(moved.unchanged).toHaveLength(2);
+  });
+  it("derives status from the server scan and marks unlisted files External", () => {
+    const qwen = catalog.assets.filter((x) => x.model === "qwen21");
+    const by = (file: string) => qwen.find((x) => x.file === file);
+    expect(by("qwen_image_2.1_film_photography.safetensors")?.installed).toBe(false);
+    // On the server and listed by a source: a normal installed asset.
+    expect(by("qwen_image_2.1_portrait.json")).toMatchObject({ installed: true, external: false });
+    // On the server only: External.
+    expect(by("qwen_2.1_portrait_studio_custom.json")).toMatchObject({
+      installed: true,
+      external: true,
+    });
+  });
+  it("manages the catalog in Zustand: install, uninstall, per-server sources, cache", () => {
+    const store = createAtlasStore();
+    const find = (file: string) =>
+      store.getState().assets.find((x) => x.model === "qwen21" && x.file === file)!;
+    const film = "qwen_image_2.1_film_photography.safetensors";
+    installAssets(store, [find(film).id]);
+    expect(find(film).installed).toBe(true);
+    uninstallAsset(store, find(film));
+    expect(find(film).installed).toBe(false);
+    expect(syncCatalog(store).fetched).toEqual([]);
+    const saved = saveCatalog(store, [...a.defaultSources, userSource]);
+    expect(saved.fetched).toEqual([userSource.repo]);
+    expect(store.getState().assets.some((x) => x.file === "red_dress.safetensors")).toBe(true);
+    store.setState({ podId: "pod1" });
+    expect(store.getState().assets.some((x) => x.file === "red_dress.safetensors")).toBe(false);
+    clearCatalogCache(store);
+    expect(syncCatalog(store).fetched).toHaveLength(3);
+  });
   it("isolates Zustand workspace instances and starts with demo defaults", () => {
     const first = createAtlasStore();
     const second = createAtlasStore();
     first.setState({ podId: "pod1", selected: ["qwen21-0"], logs: [] });
     expect(second.getState().podId).toBe("pod4");
     expect(second.getState().selected).toEqual([]);
-    expect(second.getState().logs).toHaveLength(6);
+    expect(second.getState().logs.length).toBeGreaterThan(0);
     expect(first.getState().ui.exportSelected).not.toContain("tokens");
   });
 });

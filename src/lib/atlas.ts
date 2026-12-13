@@ -32,106 +32,13 @@ export type Asset = {
   repo: string;
   type: string;
   size: string;
+  mb: number;
+  file: string;
+  path: string;
   installed: boolean;
   external: boolean;
   description: string;
 };
-const assetSeeds = [
-  [
-    "Qwen Image Lightning",
-    "lightx2v/Qwen-Image-Lightning",
-    "LoRAs",
-    "1.2 GB",
-    true,
-    false,
-    "Fast, distilled image generation in just 4 steps.",
-  ],
-  [
-    "Qwen Image Edit",
-    "Qwen/Qwen-Image-Edit",
-    "Checkpoints",
-    "6.8 GB",
-    true,
-    false,
-    "Precise image editing with natural language instructions.",
-  ],
-  [
-    "Portrait Studio",
-    "atlas-community/portrait-studio",
-    "Workflows",
-    "24 KB",
-    true,
-    true,
-    "A complete portrait workflow, ready to make your own.",
-  ],
-  [
-    "Film Photography",
-    "prithivMLmods/Qwen-Film-Photography",
-    "LoRAs",
-    "342 MB",
-    false,
-    false,
-    "Organic grain, soft tones, and an authentic analog feel.",
-  ],
-  [
-    "Product Photography",
-    "ostris/qwen-product-photography",
-    "LoRAs",
-    "256 MB",
-    false,
-    false,
-    "Studio-quality lighting for product and commercial images.",
-  ],
-  [
-    "Anime Style",
-    "alvdansen/qwen-anime",
-    "LoRAs",
-    "418 MB",
-    false,
-    false,
-    "Expressive characters with a hand-drawn anime aesthetic.",
-  ],
-  [
-    "ComfyUI Essentials",
-    "cubiq/ComfyUI_essentials",
-    "Nodes",
-    "12 MB",
-    true,
-    false,
-    "Useful utility nodes for your everyday workflows.",
-  ],
-  [
-    "Cinematic Portrait",
-    "atlas-community/cinematic-portrait",
-    "Workflows",
-    "32 KB",
-    false,
-    false,
-    "Rich cinematic lighting with a simple, reusable workflow.",
-  ],
-  [
-    "Character Reference",
-    "atlas-community/character-reference",
-    "Characters",
-    "168 MB",
-    false,
-    false,
-    "Consistent character references across different scenes.",
-  ],
-] as const;
-export const assets: Asset[] = models.flatMap((m) =>
-  assetSeeds.map((a, i) => ({
-    id: `${m.id}-${i}`,
-    model: m.id,
-    name: m.id === "qwen21" ? a[0] : `${m.name} ${a[0].replace("Qwen Image ", "")}`,
-    repo: a[1],
-    type: a[2],
-    size: a[3],
-    installed: m.installed && a[4],
-    external: a[5],
-    description: a[6],
-  })),
-);
 export function filterAssets(
   list: Asset[],
   model: string,
@@ -227,7 +134,408 @@ export function parseSSH(command: string): Partial<Pod> {
     ...(key ? { key: key[1] ?? "" } : {}),
   };
 }
-export type Source = { id: string; name: string; url: string; schema: string };
+/* ---------- Catalog: sources, simulated remotes, detection engine ---------- */
+export type SourceEntry = { path: string; types?: string[]; models?: string[] };
+export type Source = { name: string; repo: string; assets: SourceEntry[] };
+/** Sizes are in MB. */
+export type RemoteFile = { path: string; size: number };
+export type RemoteRepo = { commit: string; files: RemoteFile[] };
+export type LogEntry = {
+  name: string;
+  source: string;
+  status: "Imported" | "Skipped" | "Error";
+  reason: string;
+};
+export const defaultSources: Source[] = [
+  {
+    name: "Atlas Community",
+    repo: "https://huggingface.co/atlas-community",
+    assets: [
+      { path: "loras", types: ["LoRAs"] },
+      { path: "characters", types: ["Characters"] },
+      { path: "all" },
+    ],
+  },
+  {
+    name: "Qwen Lightning",
+    repo: "https://huggingface.co/lightx2v/Qwen-Image-Lightning",
+    assets: [{ path: "all", types: ["LoRAs"], models: ["Qwen Image"] }],
+  },
+  {
+    name: "Ganloss Latent Space",
+    repo: "https://github.com/amao2001/ganloss-latent-space",
+    assets: [{ path: "workflow", types: ["Workflows"] }],
+  },
+];
+/** Simulated remote repositories; nothing is requested from Hugging Face or GitHub. */
+export const remoteRepos: Record<string, RemoteRepo> = {
+  "https://huggingface.co/atlas-community": {
+    commit: "9f3c2e1",
+    files: [
+      { path: "README.md", size: 0.01 },
+      { path: "loras/qwen_image_2.1_film_photography.safetensors", size: 342 },
+      { path: "loras/qwen_2.1_product_photography.safetensors", size: 256 },
+      { path: "loras/qwen_image_2511_soft_focus.safetensors", size: 310 },
+      { path: "loras/krea_2_anime_style.safetensors", size: 418 },
+      { path: "loras/krea_3_soft_light.safetensors", size: 300 },
+      { path: "loras/detail_enhancer.safetensors", size: 180 },
+      { path: "checkpoints/qwen_image_2.1_edit_fp8.safetensors", size: 6963 },
+      { path: "checkpoints/qwen_image_2511_base.safetensors", size: 12700 },
+      { path: "checkpoints/krea_2_base.safetensors", size: 4915 },
+      { path: "characters/qwen_2.1_character_reference.safetensors", size: 168 },
+      { path: "characters/krea_2_studio_model.safetensors", size: 154 },
+    ],
+  },
+  "https://huggingface.co/lightx2v/Qwen-Image-Lightning": {
+    commit: "c41d7aa",
+    files: [
+      { path: "Qwen-Image-Lightning-4steps.safetensors", size: 1228 },
+      { path: "Qwen-Image-Lightning-8steps.safetensors", size: 1228 },
+    ],
+  },
+  "https://github.com/amao2001/ganloss-latent-space": {
+    commit: "4be71d0",
+    files: [
+      { path: "workflow/qwen_image_2.1_portrait.json", size: 0.024 },
+      { path: "workflow/qwen_2.1_cinematic_portrait.json", size: 0.032 },
+      { path: "workflow/krea_2_product_studio.json", size: 0.028 },
+      { path: "workflow/ltx_2.3_cinematic_video.json", size: 0.041 },
+      { path: "workflow/wan_1.2_image_to_video.json", size: 0.036 },
+      { path: "workflow/layer_diffusion_cond_example.json", size: 0.019 },
+      { path: "workflow/pyramid_flow_miniflux_img2vid.json", size: 0.03 },
+      { path: "workflow/ltxvideo_frame_interpolation.json", size: 0.022 },
+    ],
+  },
+  "https://huggingface.co/ostris/krea-studio-pack": {
+    commit: "e02b915",
+    files: [
+      { path: "loras/dress/red_dress.safetensors", size: 212 },
+      { path: "loras/dress/summer_dress.safetensors", size: 198 },
+      { path: "workflow/dress/dress_tryon.json", size: 0.027 },
+      { path: "extras/krea_2_upscaler.safetensors", size: 2890 },
+      { path: "extras/notes.txt", size: 0.01 },
+    ],
+  },
+};
+/** Simulated scan of the server; includes files that were added outside Atlas. */
+export const serverFiles: RemoteFile[] = [
+  { path: "models/loras/Qwen-Image-Lightning-4steps.safetensors", size: 1228 },
+  { path: "models/checkpoints/qwen_image_2.1_edit_fp8.safetensors", size: 6963 },
+  { path: "models/checkpoints/krea_2_base.safetensors", size: 4915 },
+  { path: "user/default/workflows/qwen_image_2.1_portrait.json", size: 0.024 },
+  { path: "user/default/workflows/qwen_2.1_portrait_studio_custom.json", size: 0.024 },
+  { path: "models/loras/krea_2_my_style.safetensors", size: 226 },
+  { path: "models/loras/untitled_experiment.safetensors", size: 140 },
+];
+const typeKeys: Record<string, string> = {
+  lora: "LoRAs",
+  checkpoint: "Checkpoints",
+  character: "Characters",
+  workflow: "Workflows",
+  node: "Nodes",
+};
+export function normalizeType(value: string) {
+  return typeKeys[
+    value
+      .toLowerCase()
+      .replace(/[^a-z]/g, "")
+      .replace(/s$/, "")
+  ];
+}
+export function repoKey(repo: string) {
+  return repo
+    .trim()
+    .replace(/\/(tree|blob)\/.*$/, "")
+    .replace(/\/+$/, "");
+}
+export function repoLabel(repo: string) {
+  return repoKey(repo).replace(/^https:\/\/[^/]+\//, "");
+}
+export function validateSource(input: unknown): Source {
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    throw Error("A source must be a JSON object.");
+  const d = input as Record<string, unknown>;
+  const name = d["name"];
+  const repo = d["repo"];
+  const entries = d["assets"];
+  if (typeof name !== "string" || !name.trim()) throw Error('Add a source "name".');
+  if (typeof repo !== "string" || !/^https:\/\/(huggingface\.co|github\.com)\/[^\s/]+/.test(repo))
+    throw Error('"repo" must be a Hugging Face or GitHub HTTPS URL.');
+  if (!Array.isArray(entries) || entries.length === 0)
+    throw Error('Add at least one entry to "assets".');
+  const assets = entries.map((raw: unknown, i): SourceEntry => {
+    const at = `assets[${i}]`;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw))
+      throw Error(`${at} must be an object.`);
+    const e = raw as Record<string, unknown>;
+    const path = e["path"];
+    if (typeof path !== "string" || !path.trim())
+      throw Error(`${at} needs a "path" (a folder, a file, or "all").`);
+    const entry: SourceEntry = { path };
+    for (const key of ["types", "models"] as const) {
+      const list = e[key];
+      if (list === undefined) continue;
+      if (!Array.isArray(list) || list.some((v) => typeof v !== "string" || !v.trim()))
+        throw Error(`${at}.${key} must be a list of names.`);
+      entry[key] = list as string[];
+    }
+    const unknown = entry.types?.find((t) => !normalizeType(t));
+    if (unknown)
+      throw Error(
+        `${at}: unknown asset type "${unknown}". Use ${Object.values(typeKeys).join(", ")}.`,
+      );
+    return entry;
+  });
+  return { name, repo, assets };
+}
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const SEP = "[ _\\-./]*";
+/** Finds base models named in a text (filename, repository URL, or a source's model name). */
+export function detectModels(text: string, list: Model[] = models) {
+  const t = text.toLowerCase();
+  const ids: string[] = [];
+  let conflict = "";
+  for (const name of new Set(list.map((m) => m.name))) {
+    const group = list.filter((m) => m.name === name);
+    const [first = "", ...rest] = name.toLowerCase().split(" ");
+    const versions = group.map((m) => esc(m.version.toLowerCase())).join("|");
+    const re = new RegExp(
+      `(?<![a-z0-9])${esc(first)}${rest.map((w) => `${SEP}(?:${esc(w)})?`).join("")}${SEP}(?:v?(${versions}|\\d+(?:\\.\\d+)?)(?![a-z0-9]))?(?![a-z])`,
+    );
+    const hit = re.exec(t);
+    if (!hit) continue;
+    const version = hit[1];
+    if (!version) ids.push(...group.map((m) => m.id));
+    else {
+      const exact = group.find((m) => m.version.toLowerCase() === version);
+      if (exact) ids.push(exact.id);
+      else
+        conflict = `Version ${version} is incompatible with ${name} ${group.map((m) => m.version).join(" / ")}.`;
+    }
+  }
+  return { ids, conflict };
+}
+function matchModelName(token: string, list: Model[]) {
+  const found = detectModels(token, list).ids;
+  if (found.length) return found;
+  const t = token.trim().toLowerCase();
+  return list.filter((m) => m.id === t || m.version.toLowerCase() === t).map((m) => m.id);
+}
+const supported = ["json", "safetensors", "ckpt", "gguf", "pt", "py"];
+const extension = (path: string) => (/\.([a-z0-9]+)$/i.exec(path)?.[1] ?? "").toLowerCase();
+const basename = (path: string) => path.split("/").pop() ?? path;
+/** Guesses the asset type from the folder, the file extension, then the file size. */
+export function detectType(file: RemoteFile) {
+  const ext = extension(file.path);
+  const folder = file.path.toLowerCase().split("/").slice(0, -1).join("/");
+  if (ext === "json") return { type: "Workflows", via: "file extension" };
+  if (ext === "py" || /node/.test(folder)) return { type: "Nodes", via: "folder" };
+  if (/lora/.test(folder)) return { type: "LoRAs", via: "folder" };
+  if (/character/.test(folder)) return { type: "Characters", via: "folder" };
+  if (/checkpoint|diffusion_models|unet/.test(folder))
+    return { type: "Checkpoints", via: "folder" };
+  return { type: file.size >= 2048 ? "Checkpoints" : "LoRAs", via: "file size" };
+}
+export function formatSize(mb: number) {
+  if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
+  if (mb >= 1) return `${Math.round(mb)} MB`;
+  return `${Math.round(mb * 1024)} KB`;
+}
+const folders: Record<string, string> = {
+  LoRAs: "models/loras",
+  Checkpoints: "models/checkpoints",
+  Characters: "models/characters",
+  Workflows: "user/default/workflows",
+  Nodes: "custom_nodes",
+};
+export function installPath(asset: Pick<Asset, "type" | "file" | "path" | "external">) {
+  return asset.external ? asset.path : `${folders[asset.type] ?? "models"}/${asset.file}`;
+}
+const pretty = (file: string) =>
+  file
+    .replace(/\.[a-z0-9]+$/i, "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\b[a-z]/g, (c) => c.toUpperCase());
+const inPath = (rule: string, file: string) => {
+  const p = rule
+    .trim()
+    .replace(/^\/+|\/+$/g, "")
+    .toLowerCase();
+  const f = file.toLowerCase();
+  return p === "" || p === "all" || p === "*" || f === p || f.startsWith(`${p}/`);
+};
+/**
+ * Fetch step. A repository is only fetched when its last commit differs from the cached one.
+ */
+export function syncSources(
+  sources: Source[],
+  cache: Record<string, RemoteRepo>,
+  remotes: Record<string, RemoteRepo> = remoteRepos,
+) {
+  const next = { ...cache };
+  const fetched: string[] = [];
+  const unchanged: string[] = [];
+  const missing: string[] = [];
+  for (const repo of new Set(sources.map((s) => repoKey(s.repo)))) {
+    const remote = remotes[repo];
+    if (!remote) missing.push(repo);
+    else if (cache[repo]?.commit === remote.commit) unchanged.push(repo);
+    else {
+      next[repo] = remote;
+      fetched.push(repo);
+    }
+  }
+  return { cache: next, fetched, unchanged, missing };
+}
+export function describeSync(r: { fetched: string[]; unchanged: string[]; missing: string[] }) {
+  return [
+    `${r.fetched.length} fetched`,
+    `${r.unchanged.length} unchanged (cached at last commit)`,
+    ...(r.missing.length ? [`${r.missing.length} unreachable`] : []),
+  ].join(", ");
+}
+/**
+ * Resolves the catalog: applies each source's rules to its cached file list, auto-detects
+ * missing types and base models, then scans the server files for status and External assets.
+ */
+export function buildCatalog(
+  sources: Source[],
+  cache: Record<string, RemoteRepo>,
+  server: RemoteFile[],
+  list: Model[] = models,
+) {
+  const assets: Asset[] = [];
+  const logs: LogEntry[] = [];
+  const onServer = new Set(server.map((f) => basename(f.path)));
+  const listed = new Set<string>();
+  const label = (ids: string[]) =>
+    list
+      .filter((m) => ids.includes(m.id))
+      .map((m) => `${m.name} ${m.version}`)
+      .join(", ");
+  for (const source of sources) {
+    const repo = repoLabel(source.repo);
+    const remote = cache[repoKey(source.repo)];
+    if (!remote) {
+      logs.push({
+        name: source.name,
+        source: repo,
+        status: "Error",
+        reason: "Repository could not be fetched. Check the URL, then sync again.",
+      });
+      continue;
+    }
+    const rules = source.assets.map((entry) => {
+      const ids = new Set<string>();
+      for (const token of entry.models ?? []) {
+        const found = matchModelName(token, list);
+        if (found.length) found.forEach((id) => ids.add(id));
+        else
+          logs.push({
+            name: entry.path,
+            source: repo,
+            status: "Error",
+            reason: `Unknown base model "${token}" in this source rule. Other models and auto-detect are used instead.`,
+          });
+      }
+      const types = (entry.types ?? []).flatMap((t) => normalizeType(t) ?? []);
+      return { path: entry.path, ids: [...ids], types };
+    });
+    for (const file of remote.files) {
+      const rule = rules.find((r) => inPath(r.path, file.path));
+      if (!rule) continue;
+      const skip = (reason: string) =>
+        logs.push({ name: file.path, source: repo, status: "Skipped", reason });
+      const ext = extension(file.path);
+      if (!supported.includes(ext)) {
+        skip(`Unsupported file type${ext ? ` .${ext}` : ""}.`);
+        continue;
+      }
+      const auto = detectType(file);
+      const type =
+        rule.types.length === 0 || rule.types.includes(auto.type)
+          ? auto.type
+          : (rule.types[0] ?? auto.type);
+      const typeNote =
+        rule.types.length === 1 ? "type set by source" : `type auto-detected from ${auto.via}`;
+      let ids = rule.ids;
+      let modelNote = "base model set by source";
+      if (!ids.length) {
+        const byName = detectModels(file.path, list);
+        const byRepo =
+          byName.ids.length || byName.conflict ? null : detectModels(source.repo, list);
+        ids = byName.ids.length ? byName.ids : (byRepo?.ids ?? []);
+        modelNote = `base model auto-detected from ${byName.ids.length ? "filename" : "repository URL"}`;
+        if (!ids.length) {
+          skip(byName.conflict || "No base model detected in the filename or repository URL.");
+          continue;
+        }
+      }
+      const name = basename(file.path);
+      listed.add(name);
+      logs.push({
+        name: file.path,
+        source: repo,
+        status: "Imported",
+        reason: `${type} for ${label(ids)} — ${typeNote}, ${modelNote}.`,
+      });
+      for (const model of ids)
+        assets.push({
+          id: `${model}:${repo}/${file.path}`,
+          model,
+          name: pretty(name),
+          repo,
+          type,
+          size: formatSize(file.size),
+          mb: file.size,
+          file: name,
+          path: file.path,
+          installed: onServer.has(name),
+          external: false,
+          description: `${source.name} · ${modelNote.replace("base model ", "")}.`,
+        });
+    }
+  }
+  for (const file of server) {
+    const name = basename(file.path);
+    if (listed.has(name) || !supported.includes(extension(file.path))) continue;
+    const found = detectModels(name, list);
+    if (!found.ids.length) {
+      logs.push({
+        name: file.path,
+        source: "Server scan",
+        status: "Skipped",
+        reason:
+          found.conflict ||
+          "External file found on the server, but no base model could be detected.",
+      });
+      continue;
+    }
+    const type = detectType(file).type;
+    logs.push({
+      name: file.path,
+      source: "Server scan",
+      status: "Imported",
+      reason: `Not listed by any source — added as External ${type} for ${label(found.ids)}.`,
+    });
+    for (const model of found.ids)
+      assets.push({
+        id: `${model}:external/${file.path}`,
+        model,
+        name: pretty(name),
+        repo: "Added outside Atlas",
+        type,
+        size: formatSize(file.size),
+        mb: file.size,
+        file: name,
+        path: file.path,
+        installed: true,
+        external: true,
+        description: "Found on the server. Not listed by any catalog source.",
+      });
+  }
+  return { assets, logs };
+}
 export type Settings = {
   path: string;
   port: string;
@@ -235,7 +543,6 @@ export type Settings = {
   stacks: string;
   hf: string;
   github: string;
-  sources: Source[];
 };
 export const settings: Settings = {
   path: "/workspace/ComfyUI",
@@ -255,34 +562,13 @@ export const settings: Settings = {
   ),
   hf: "",
   github: "",
-  sources: [
-    {
-      id: "hf",
-      name: "Hugging Face",
-      url: "https://huggingface.co",
-      schema: JSON.stringify({ account: "atlas", catalog: [], aliases: {} }, null, 2),
-    },
-    {
-      id: "gh",
-      name: "Ganloss Latent Space",
-      url: "https://github.com/amao2001/ganloss-latent-space/tree/main/workflow",
-      schema: JSON.stringify(
-        {
-          id: "ganloss-workflows",
-          provider: "github",
-          baseModelTokens: { Qwen: ["qwenimage2.1", "qwen2.1"], LTX: ["ltx2.3"] },
-        },
-        null,
-        2,
-      ),
-    },
-  ],
 };
 export const sections = ["pods", "catalogs", "stacks", "recipes", "paths", "tokens"] as const;
 export type Section = (typeof sections)[number];
 export type Backup = {
   pods: Pod[];
-  catalogs: Source[];
+  /** One catalog (a list of sources) per server id. */
+  catalogs: Record<string, Source[]>;
   stacks: string;
   recipes: Recipe[];
   paths: { path: string; port: string; script: string };
@@ -294,17 +580,15 @@ export function selectiveExport(data: Backup, selected: Section[]) {
 export function partialImport(current: Backup, input: unknown): Backup {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw Error("Choose a valid Atlas JSON object.");
-  const d = input as Record<string, unknown>;
+  const d = { ...(input as Record<string, unknown>) };
   if (!sections.some((k) => k in d)) throw Error("No Atlas configuration sections found.");
-  for (const key of ["pods", "catalogs", "recipes"] as const) {
+  for (const key of ["pods", "recipes"] as const) {
     if (key in d) {
       if (!Array.isArray(d[key])) throw Error(`Invalid ${key} section.`);
       const fields =
         key === "pods"
           ? ["id", "name", "host", "port", "user", "key", "base"]
-          : key === "recipes"
-            ? ["id", "name", "parent", "description", "files", "nodes"]
-            : ["id", "name", "url", "schema"];
+          : ["id", "name", "parent", "description", "files", "nodes"];
       if (
         (d[key] as unknown[]).some(
           (row) =>
@@ -315,6 +599,20 @@ export function partialImport(current: Backup, input: unknown): Backup {
       )
         throw Error(`Invalid ${key} entries.`);
     }
+  }
+  if ("catalogs" in d) {
+    const c = d["catalogs"];
+    if (!c || typeof c !== "object" || Array.isArray(c)) throw Error("Invalid catalogs section.");
+    d["catalogs"] = Object.fromEntries(
+      Object.entries(c).map(([server, list]) => {
+        if (!Array.isArray(list)) throw Error("Invalid catalogs section.");
+        try {
+          return [server, list.map(validateSource)];
+        } catch (e) {
+          throw Error(`Invalid catalogs entries. ${e instanceof Error ? e.message : ""}`.trim());
+        }
+      }),
+    );
   }
   if ("stacks" in d) {
     if (typeof d["stacks"] !== "string") throw Error("Invalid stacks.");
@@ -337,27 +635,3 @@ export function partialImport(current: Backup, input: unknown): Backup {
     ...Object.fromEntries(sections.filter((k) => k in d).map((k) => [k, d[k]])),
   };
 }
-export const logEntries = [
-  { name: "qwen_image_2.1_portrait.json", status: "Imported", reason: "Matched Qwen Image 2.1." },
-  { name: "ltx_2.3_cinematic_video.json", status: "Imported", reason: "Matched LTX 2.3." },
-  {
-    name: "layer_diffusion_cond_example.json",
-    status: "Skipped",
-    reason: "No matching base model token found in baseModelTokens or aliases.",
-  },
-  {
-    name: "pyramid_flow_miniflux_img2vid.json",
-    status: "Skipped",
-    reason: "Base model is not included in your catalog.",
-  },
-  {
-    name: "wan_1.2_image_to_video.json",
-    status: "Skipped",
-    reason: "Version incompatible with Wan 2.2.",
-  },
-  {
-    name: "ltxvideo_frame_interpolation.json",
-    status: "Skipped",
-    reason: "No matching version token found.",
-  },
-];

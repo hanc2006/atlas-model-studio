@@ -35,3 +35,4 @@ use the editor.
 - Keep workspace and dialog presentation in `src/components/atlas`; use the router's URL search state for shareable model/filter selections.
 - All remote operations are explicitly simulated and browser-local; no SSH or provider requests are made by this prototype.
 - Use semantic design tokens in `src/styles.css` for Atlas surfaces and status colors to keep the workspace and dialogs consistent.
+- The catalog is derived, never hand-edited: `buildCatalog` in `src/lib/atlas.ts` resolves assets from per-server sources, the commit-keyed fetch cache and the server file scan; the store recomputes `assets` whenever one of those changes, so status and External flags cannot drift.

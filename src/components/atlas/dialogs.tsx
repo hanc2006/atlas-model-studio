@@ -18,7 +18,14 @@ import {
   Play,
 } from "lucide-react";
 import * as demo from "@/lib/atlas";
-import { useAtlasState, useAtlasDialogState, type DialogKind } from "@/lib/atlas-store";
+import {
+  useAtlasState,
+  useAtlasDialogState,
+  useAtlasStore,
+  saveCatalog,
+  clearCatalogCache,
+  type DialogKind,
+} from "@/lib/atlas-store";
 import { Btn, Badge, Field, Modal } from "./shared";
 type Props = {
   dialog: DialogKind;
@@ -45,7 +52,10 @@ export function AtlasDialogs(p: Props) {
   const [tab, setTab] = useAtlasDialogState("tab");
   const [group, setGroup] = useAtlasDialogState("group");
   const [draft, setDraft] = useAtlasDialogState("draft");
-  const [sourceId, setSourceId] = useAtlasDialogState("sourceId");
+  const store = useAtlasStore();
+  const [sources, setSources] = useAtlasDialogState("sources");
+  const [sourceIndex, setSourceIndex] = useAtlasDialogState("sourceIndex");
+  const [cache] = useAtlasState("cache");
   const [error, setError] = useAtlasDialogState("error");
   const [verified, setVerified] = useAtlasDialogState("verified");
   const [selected, setSelected] = useAtlasDialogState("exportSelected");
@@ -105,12 +115,20 @@ export function AtlasDialogs(p: Props) {
       </Btn>
     </div>
   );
-  const patchSource = (patch: Partial<demo.Source>) =>
-    setDraft((prev) => ({
-      ...prev,
-      sources: prev.sources.map((s) => (s.id === sourceId ? { ...s, ...patch } : s)),
-    }));
-  const source = draft.sources.find((s) => s.id === sourceId);
+  const parseDraft = (text: string): demo.Source | string => {
+    try {
+      return demo.validateSource(JSON.parse(text));
+    } catch (e) {
+      return e instanceof SyntaxError
+        ? "Invalid JSON. Check commas, quotes and brackets."
+        : e instanceof Error
+          ? e.message
+          : "Invalid source.";
+    }
+  };
+  const parsedSources = sources.map(parseDraft);
+  const sourceText = sources[sourceIndex];
+  const source = parsedSources[sourceIndex];
   const importFile = async (file: File | undefined) => {
     if (!file) return;
     try {
@@ -367,7 +385,10 @@ export function AtlasDialogs(p: Props) {
                     />
                   </label>
                   <Btn
-                    onClick={() => p.notice("Demo cache cleared. Your configuration is unchanged.")}
+                    onClick={() => {
+                      clearCatalogCache(store);
+                      p.notice("Catalog cache cleared. The next sync fetches every source again.");
+                    }}
                   >
                     Clear cache
                   </Btn>
@@ -385,85 +406,120 @@ export function AtlasDialogs(p: Props) {
           )}
           {tab === "Catalog" && (
             <>
+              <p className="muted">
+                Catalog for <b>{p.pods.find((x) => x.id === p.podId)?.name ?? "this server"}</b>.
+                Each server has one catalog, composed of the sources below. Leave out{" "}
+                <code>types</code> or <code>models</code> and Atlas auto-detects them from the
+                filename, repository URL, file extension and file size.
+              </p>
               <div className="modal-tabs source-tabs">
                 <div className="segments">
-                  {draft.sources.map((s) => (
-                    <button
-                      key={s.id}
-                      className={sourceId === s.id ? "active" : ""}
-                      onClick={() => setSourceId(s.id)}
-                    >
-                      <Badge tone={s.id === "hf" ? "blue" : "success"}>
-                        {s.id === "hf" ? "HF" : "GH"}
-                      </Badge>
-                      {s.name}
-                    </button>
-                  ))}
+                  {parsedSources.map((s, i) => {
+                    const repo = typeof s === "string" ? "" : s.repo;
+                    return (
+                      <button
+                        key={i}
+                        className={sourceIndex === i ? "active" : ""}
+                        onClick={() => setSourceIndex(i)}
+                      >
+                        <Badge
+                          tone={
+                            typeof s === "string"
+                              ? "warning"
+                              : repo.includes("github.com")
+                                ? "success"
+                                : "blue"
+                          }
+                        >
+                          {typeof s === "string" ? "!" : repo.includes("github.com") ? "GH" : "HF"}
+                        </Badge>
+                        {typeof s === "string" ? `Source ${i + 1}` : s.name}
+                      </button>
+                    );
+                  })}
                 </div>
                 <Btn
                   onClick={() => {
-                    const id = crypto.randomUUID();
-                    setDraft({
-                      ...draft,
-                      sources: [
-                        ...draft.sources,
+                    setSources([
+                      ...sources,
+                      JSON.stringify(
                         {
-                          id,
-                          name: "New GitHub source",
-                          url: "",
-                          schema: '{"provider":"github","baseModelTokens":{}}',
+                          name: "My new source",
+                          repo: "https://huggingface.co/ostris/krea-studio-pack",
+                          assets: [
+                            { path: "loras/dress", types: ["LoRAs"], models: ["Krea"] },
+                            { path: "workflow/dress", types: ["Workflows"], models: ["Krea"] },
+                            { path: "all" },
+                          ],
                         },
-                      ],
-                    });
-                    setSourceId(id);
+                        null,
+                        2,
+                      ),
+                    ]);
+                    setSourceIndex(sources.length);
                   }}
                 >
                   <Plus size={14} />
                   Add source
                 </Btn>
               </div>
-              {source && (
+              {sourceText !== undefined && source !== undefined && (
                 <>
                   <div className="panel-footer">
-                    <Badge tone="success">
-                      {source.id === "hf" ? "HUGGING FACE" : "WORKFLOWS · GITHUB"}
-                    </Badge>
+                    <span>
+                      {typeof source === "string"
+                        ? "Fix this source to see its status."
+                        : cache[demo.repoKey(source.repo)]?.commit
+                          ? `Cached at last commit ${cache[demo.repoKey(source.repo)]?.commit} · only fetched again when the repository changes`
+                          : "Not fetched yet · fetched when you save"}
+                    </span>
                     <Btn
                       tone="danger"
                       onClick={() => {
-                        setDraft({
-                          ...draft,
-                          sources: draft.sources.filter((s) => s.id !== sourceId),
-                        });
-                        setSourceId(draft.sources.find((s) => s.id !== sourceId)?.id ?? "");
+                        setSources(sources.filter((_, i) => i !== sourceIndex));
+                        setSourceIndex(Math.max(0, sourceIndex - 1));
                       }}
                     >
                       Remove source
                     </Btn>
                   </div>
-                  <div className="form-grid">
-                    <Field label="Source name">
-                      <input
-                        value={source.name}
-                        onChange={(e) => patchSource({ name: e.target.value })}
-                      />
-                    </Field>
-                    <Field label="Source URL">
-                      <input
-                        value={source.url}
-                        onChange={(e) => patchSource({ url: e.target.value })}
-                      />
-                    </Field>
-                  </div>
-                  <Field label="Schema (JSON)">
+                  <Field label="Source (JSON)">
                     <textarea
                       className="code-editor"
-                      rows={11}
-                      value={source.schema}
-                      onChange={(e) => patchSource({ schema: e.target.value })}
+                      rows={14}
+                      spellCheck={false}
+                      value={sourceText}
+                      onChange={(e) =>
+                        setSources(sources.map((x, i) => (i === sourceIndex ? e.target.value : x)))
+                      }
                     />
                   </Field>
+                  {typeof source === "string" ? (
+                    <p className="error-text">{source}</p>
+                  ) : (
+                    (() => {
+                      const preview = demo.buildCatalog(
+                        [source],
+                        demo.syncSources([source], cache).cache,
+                        [],
+                      ).logs;
+                      const count = (status: string) =>
+                        preview.filter((l) => l.status === status).length;
+                      return (
+                        <p className="muted" data-testid="source-preview">
+                          Demo preview: {count("Imported")} files imported, {count("Skipped")}{" "}
+                          skipped, {count("Error")} errors. Details appear in Import logs after
+                          saving.
+                        </p>
+                      );
+                    })()
+                  )}
                 </>
+              )}
+              {sources.length === 0 && (
+                <p className="muted">
+                  This catalog has no sources. Only files found on the server will be listed.
+                </p>
               )}
             </>
           )}
@@ -536,6 +592,8 @@ export function AtlasDialogs(p: Props) {
           <Btn
             onClick={() => {
               setDraft(demo.settings);
+              setSources(demo.defaultSources.map((x) => JSON.stringify(x, null, 2)));
+              setSourceIndex(0);
               setVerified([]);
               setError("");
             }}
@@ -556,13 +614,18 @@ export function AtlasDialogs(p: Props) {
                 )
                   throw Error("Enter a path and a port between 1 and 65535.");
                 JSON.parse(draft.stacks);
-                for (const s of draft.sources) {
-                  JSON.parse(s.schema);
-                  if (!s.name.trim() || !/^https:\/\//.test(s.url))
-                    throw Error("Each source needs a name and HTTPS URL.");
+                const bad = parsedSources.findIndex((x) => typeof x === "string");
+                if (bad >= 0) {
+                  setTab("Catalog");
+                  setSourceIndex(bad);
+                  throw Error(`Source ${bad + 1}: ${String(parsedSources[bad])}`);
                 }
                 p.setSettings(draft);
-                p.notice("Demo settings saved.");
+                const result = saveCatalog(
+                  store,
+                  parsedSources.filter((x): x is demo.Source => typeof x !== "string"),
+                );
+                p.notice(`Demo settings saved. Catalog: ${demo.describeSync(result)}.`);
                 close();
               } catch (e) {
                 setError(
@@ -713,7 +776,7 @@ export function AtlasDialogs(p: Props) {
                   {
                     [
                       "Pods & SSH servers",
-                      "Catalogs & aliases",
+                      "Server catalogs",
                       "Base model stacks",
                       "Model recipes",
                       "Paths & ports",
@@ -726,7 +789,7 @@ export function AtlasDialogs(p: Props) {
                   {
                     [
                       "Saved demo names, hosts, ports, and key paths",
-                      "Hugging Face and GitHub workflow catalogs",
+                      "Sources and asset rules for each server",
                       "Base model stack definitions",
                       "Custom recipes and bundled overrides",
                       "ComfyUI path, port, and setup script",
@@ -783,8 +846,8 @@ export function AtlasDialogs(p: Props) {
     return (
       <Modal
         title="Import logs"
-        eyebrow="WORKFLOW CATALOG SYNC"
-        description="Matched and skipped workflows from a representative demo catalog."
+        eyebrow="CATALOG SYNC"
+        description="How each source file and server file was matched, auto-detected or skipped. Demo data."
         wide
         close={close}
       >
@@ -796,7 +859,7 @@ export function AtlasDialogs(p: Props) {
             <Badge tone="warning">
               {logs.filter((l) => l.status === "Skipped").length} skipped
             </Badge>
-            <Badge tone="danger">0 errors</Badge>
+            <Badge tone="danger">{logs.filter((l) => l.status === "Error").length} errors</Badge>
           </div>
           <div className="segments">
             {["All", "Skipped", "Errors"].map((x) => (
@@ -807,15 +870,23 @@ export function AtlasDialogs(p: Props) {
           </div>
         </div>
         <div className="modal-body log-list">
-          {shown.map((l) => (
-            <article key={l.name}>
+          {shown.map((l, i) => (
+            <article key={i}>
               <div>
-                <Badge tone={l.status === "Imported" ? "success" : "warning"}>
+                <Badge
+                  tone={
+                    l.status === "Imported"
+                      ? "success"
+                      : l.status === "Error"
+                        ? "danger"
+                        : "warning"
+                  }
+                >
                   {l.status.toUpperCase()}
                 </Badge>
                 <code>{l.name}</code>
               </div>
-              <small>amao2001/ganloss-latent-space</small>
+              <small>{l.source}</small>
               <p>{l.reason}</p>
             </article>
           ))}
@@ -834,13 +905,17 @@ export function AtlasDialogs(p: Props) {
               p.setDialog("settings");
             }}
           >
-            Edit workflow tokens
+            Edit catalog sources
           </Btn>
           <span className="spacer" />
           <Btn
             onClick={() => {
               navigator.clipboard
-                .writeText(shown.map((l) => `${l.status}: ${l.name}\n${l.reason}`).join("\n\n"))
+                .writeText(
+                  shown
+                    .map((l) => `${l.status}: ${l.name} (${l.source})\n${l.reason}`)
+                    .join("\n\n"),
+                )
                 .then(() => p.notice("Visible import logs copied."))
                 .catch(() => p.notice("Clipboard unavailable in this browser."));
             }}

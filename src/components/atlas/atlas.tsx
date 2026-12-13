@@ -39,6 +39,11 @@ import {
   AtlasStoreContext,
   createAtlasStore,
   useAtlasState,
+  useAtlasStore,
+  syncCatalog,
+  replaceCatalogs,
+  installAssets,
+  uninstallAsset,
   type DialogKind,
 } from "@/lib/atlas-store";
 export type { DialogKind } from "@/lib/atlas-store";
@@ -56,7 +61,9 @@ function AtlasWorkspace() {
   const navigate = route.useNavigate();
   const hydrated = useHydrated();
   const [models, setModels] = useAtlasState("models");
-  const [assets, setAssets] = useAtlasState("assets");
+  const store = useAtlasStore();
+  const [assets] = useAtlasState("assets");
+  const [catalogs] = useAtlasState("catalogs");
   const [recipes, setRecipes] = useAtlasState("recipes");
   const [pods, setPods] = useAtlasState("pods");
   const [settings, setSettings] = useAtlasState("settings");
@@ -70,7 +77,7 @@ function AtlasWorkspace() {
   const [edit, setEdit] = useAtlasState("edit");
   const [remove, setRemove] = useAtlasState("remove");
   const [job, setJob] = useAtlasState("job");
-  const [logs, setLogs] = useAtlasState("logs");
+  const [logs] = useAtlasState("logs");
   const model = models.find((m) => m.id === search.model) ?? models[0]!;
   const pod = pods.find((p) => p.id === podId) ?? pods[0];
   const media = ["All", "Image", "Video"].includes(search.media ?? "") ? search.media! : "All";
@@ -100,9 +107,7 @@ function AtlasWorkspace() {
   };
   const complete = () => {
     if (job) {
-      setAssets((prev) =>
-        prev.map((a) => (job.ids.includes(a.id) ? { ...a, installed: true } : a)),
-      );
+      installAssets(store, job.ids);
       if (job.modelId)
         setModels((prev) =>
           prev.map((m) => (m.id === job.modelId ? { ...m, installed: true } : m)),
@@ -113,7 +118,7 @@ function AtlasWorkspace() {
   };
   const backup: demo.Backup = {
     pods,
-    catalogs: settings.sources,
+    catalogs: Object.fromEntries(pods.map((p) => [p.id, catalogs[p.id] ?? demo.defaultSources])),
     stacks: settings.stacks,
     recipes,
     paths: { path: settings.path, port: settings.port, script: settings.script },
@@ -127,8 +132,8 @@ function AtlasWorkspace() {
       ...data.paths,
       ...data.tokens,
       stacks: data.stacks,
-      sources: data.catalogs,
     }));
+    replaceCatalogs(store, data.catalogs);
     setNotice("Demo configuration imported. Omitted sections were preserved.");
   };
   useEffect(() => {
@@ -345,7 +350,7 @@ function AtlasWorkspace() {
             <Btn tone="ghost" onClick={() => setDialog("logs")}>
               <TriangleAlert size={14} />
               <span className="warning-text">
-                {logs.filter((l) => l.status === "Skipped").length} skipped
+                {logs.filter((l) => l.status !== "Imported").length} skipped
               </span>
             </Btn>
             <Btn onClick={() => setDialog("recipes")}>
@@ -355,8 +360,7 @@ function AtlasWorkspace() {
             <Btn
               aria-label="Sync catalogs"
               onClick={() => {
-                setLogs(demo.logEntries);
-                setNotice("Demo catalog sync complete: 2 imported, 4 skipped.");
+                setNotice(`Demo catalog sync: ${demo.describeSync(syncCatalog(store))}.`);
                 setDialog("logs");
               }}
             >
@@ -718,7 +722,7 @@ function AtlasWorkspace() {
               This removes the asset from this demo session only. No remote file will be deleted.
             </p>
             <code>
-              {settings.path}/models/{remove.type.toLowerCase()}/{remove.name}
+              {settings.path}/{demo.installPath(remove)}
             </code>
           </div>
           <div className="modal-footer">
@@ -726,9 +730,7 @@ function AtlasWorkspace() {
             <Btn
               tone="danger"
               onClick={() => {
-                setAssets((prev) =>
-                  prev.map((a) => (a.id === remove.id ? { ...a, installed: false } : a)),
-                );
+                uninstallAsset(store, remove);
                 setRemove(null);
                 setNotice("Asset removed from the demo workspace.");
               }}

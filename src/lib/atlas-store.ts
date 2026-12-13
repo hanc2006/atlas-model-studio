@@ -18,7 +18,8 @@ export type DialogState = {
   tab: string;
   group: string;
   draft: demo.Settings;
-  sourceId: string;
+  sources: string[];
+  sourceIndex: number;
   error: string;
   verified: string[];
   exportSelected: demo.Section[];
@@ -35,15 +36,27 @@ export type DialogState = {
   pos: { x: number; y: number };
   drag: { x: number; y: number; px: number; py: number } | null;
 };
+/** Each server has exactly one catalog; servers without a saved one use the default sources. */
+export const sourcesFor = (s: { catalogs: Record<string, demo.Source[]>; podId: string }) =>
+  s.catalogs[s.podId] ?? demo.defaultSources;
+export const filesFor = (s: { serverFiles: Record<string, demo.RemoteFile[]>; podId: string }) =>
+  s.serverFiles[s.podId] ?? demo.serverFiles;
 function dialogDefaults(
-  state: { settings: demo.Settings; pods: demo.Pod[]; podId: string; edit: demo.Recipe | null },
+  state: {
+    settings: demo.Settings;
+    pods: demo.Pod[];
+    podId: string;
+    edit: demo.Recipe | null;
+    catalogs: Record<string, demo.Source[]>;
+  },
   kind: DialogKind,
 ): DialogState {
   return {
     tab: kind === "logs" ? "All" : "Installation",
     group: "H3",
     draft: state.settings,
-    sourceId: state.settings.sources[0]?.id ?? "",
+    sources: sourcesFor(state).map((x) => JSON.stringify(x, null, 2)),
+    sourceIndex: 0,
     error: "",
     verified: [],
     exportSelected: ["pods", "catalogs", "stacks", "recipes", "paths"],
@@ -77,14 +90,25 @@ export type AtlasState = {
   edit: demo.Recipe | null;
   remove: demo.Asset | null;
   job: Job | null;
-  logs: typeof demo.logEntries;
+  logs: demo.LogEntry[];
+  /** Catalog sources per server id. */
+  catalogs: Record<string, demo.Source[]>;
+  /** Fetched repository file lists with their last commit, keyed by repository. */
+  cache: Record<string, demo.RemoteRepo>;
+  /** Scanned server files per server id. */
+  serverFiles: Record<string, demo.RemoteFile[]>;
   ui: DialogState;
   settingsTab: string;
 };
 export function createAtlasStore() {
-  return createStore<AtlasState>(() => ({
+  const cache = demo.syncSources(demo.defaultSources, {}).cache;
+  const initial = demo.buildCatalog(demo.defaultSources, cache, demo.serverFiles);
+  const store = createStore<AtlasState>(() => ({
     models: demo.models,
-    assets: demo.assets,
+    assets: initial.assets,
+    catalogs: {},
+    cache,
+    serverFiles: {},
     recipes: demo.recipes,
     pods: demo.pods,
     settings: demo.settings,
@@ -98,13 +122,73 @@ export function createAtlasStore() {
     edit: null,
     remove: null,
     job: null,
-    logs: demo.logEntries,
+    logs: initial.logs,
     settingsTab: "Installation",
     ui: dialogDefaults(
-      { settings: demo.settings, pods: demo.pods, podId: "pod4", edit: null },
+      { settings: demo.settings, pods: demo.pods, podId: "pod4", edit: null, catalogs: {} },
       null,
     ),
   }));
+  // Assets are always derived from the catalog sources, the fetch cache and the server scan.
+  store.subscribe((s, prev) => {
+    if (
+      s.catalogs !== prev.catalogs ||
+      s.cache !== prev.cache ||
+      s.serverFiles !== prev.serverFiles ||
+      s.podId !== prev.podId ||
+      s.models !== prev.models
+    )
+      store.setState({
+        assets: demo.buildCatalog(sourcesFor(s), s.cache, filesFor(s), s.models).assets,
+      });
+  });
+  return store;
+}
+/** Fetches only sources whose last commit changed, then refreshes the import log. */
+export function syncCatalog(store: AtlasStore) {
+  const s = store.getState();
+  const result = demo.syncSources(sourcesFor(s), s.cache);
+  store.setState({
+    cache: result.cache,
+    logs: demo.buildCatalog(sourcesFor(s), result.cache, filesFor(s), s.models).logs,
+  });
+  return result;
+}
+export function saveCatalog(store: AtlasStore, sources: demo.Source[]) {
+  store.setState((s) => ({ catalogs: { ...s.catalogs, [s.podId]: sources } }));
+  return syncCatalog(store);
+}
+export function replaceCatalogs(store: AtlasStore, catalogs: Record<string, demo.Source[]>) {
+  store.setState({ catalogs });
+  return syncCatalog(store);
+}
+/** Forgets the stored commits so the next sync fetches every source again. */
+export function clearCatalogCache(store: AtlasStore) {
+  store.setState((s) => ({
+    cache: Object.fromEntries(Object.entries(s.cache).map(([k, v]) => [k, { ...v, commit: "" }])),
+  }));
+}
+export function installAssets(store: AtlasStore, ids: string[]) {
+  store.setState((s) => {
+    const files = [...filesFor(s)];
+    for (const a of s.assets)
+      if (ids.includes(a.id) && !files.some((f) => f.path.endsWith(`/${a.file}`)))
+        files.push({ path: demo.installPath(a), size: a.mb });
+    return { serverFiles: { ...s.serverFiles, [s.podId]: files } };
+  });
+}
+export function uninstallAsset(store: AtlasStore, asset: demo.Asset) {
+  store.setState((s) => ({
+    serverFiles: {
+      ...s.serverFiles,
+      [s.podId]: filesFor(s).filter((f) => f.path.split("/").pop() !== asset.file),
+    },
+  }));
+}
+export function useAtlasStore() {
+  const store = useContext(AtlasStoreContext);
+  if (!store) throw Error("Atlas store provider is missing.");
+  return store;
 }
 export type AtlasStore = ReturnType<typeof createAtlasStore>;
 export const AtlasStoreContext = createContext<AtlasStore | null>(null);
