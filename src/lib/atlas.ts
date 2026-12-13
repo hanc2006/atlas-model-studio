@@ -74,6 +74,7 @@ export function assetSelection(visible: Asset[], ids: string[]) {
   const selected = visible.filter((a) => ids.includes(a.id));
   return {
     selected,
+    hasSelection: selected.length > 0,
     all: visible.map((a) => a.id),
     allSelected: visible.length > 0 && selected.length === visible.length,
     toggled: visible.length > 0 && selected.length === visible.length ? [] : visible.map((a) => a.id),

@@ -696,7 +696,7 @@ function AtlasWorkspace() {
           </span>
         </footer>
       </main>
-      {model.installed && selectionOpen && !dialog && !remove && bulkRemove.length === 0 && (
+      {model.installed && selectionOpen && selection.hasSelection && !dialog && !remove && bulkRemove.length === 0 && (
         <div className="asset-action-bar" role="region" aria-label="Selected asset actions">
           <Btn
             tone="ghost"
