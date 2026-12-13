@@ -18,6 +18,8 @@ export type OnlineSite = "huggingface" | "civitai";
 export const onlineTypes = ["LoRAs", "Checkpoints", "Workflows"] as const;
 export const onlineSorts = ["Most downloaded", "Most liked", "Newest"] as const;
 export type OnlineSort = (typeof onlineSorts)[number];
+/** Avoid empty or accidental one-letter searches against both remote sites. */
+export const canSearchOnline = (query: string) => query.trim().length >= 3;
 /** Sizes are in MB; 0 means the site did not report one. */
 export type OnlineFile = {
   path: string;
@@ -279,9 +281,7 @@ export function mergeResults(results: OnlineResult[], type: string, sort: string
       if (seen.has(r.key)) return false;
       seen.add(r.key);
       if (type === "All types") return true;
-      return type === "Workflows"
-        ? r.type === type || r.files.some((f) => f.type === type)
-        : r.type === type;
+      return r.type === type;
     })
     .sort((a, b) => metric(b, sort) - metric(a, sort));
 }

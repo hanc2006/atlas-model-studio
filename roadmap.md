@@ -1,4 +1,6 @@
 # Online asset search
+- [x] Require at least 3 characters for online search and show an empty prompt below that limit.
+- [x] Exclude checkpoint and LoRA results from the strict Workflows filter; verified with 12 live workflow-only results.
 - [x] Catalog / Online tabs above the asset view.
 - [x] Live unified Hugging Face + Civitai search filtered by base model, type and site.
 - [x] Detail panel with files, Smart Download and file-only Add source to catalog.

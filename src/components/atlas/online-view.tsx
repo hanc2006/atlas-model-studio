@@ -129,6 +129,7 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
   const sort = online.onlineSorts.find((s) => s === search.sort) ?? "Most downloaded";
   const scoped = search.base !== "off";
   const q = (search.oq ?? "").trim();
+  const canSearch = online.canSearchOnline(q);
   const set = (patch: Partial<typeof search>) =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: true });
   const closeDetail = () =>
@@ -178,8 +179,9 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
       last.next.huggingface || last.next.civitai ? { ...last.next, first: false } : undefined,
     staleTime: 5 * 60_000,
     retry: 1,
+    enabled: canSearch,
   });
-  const pages = list.data?.pages ?? [];
+  const pages = canSearch ? (list.data?.pages ?? []) : [];
   const results = online.mergeResults(
     pages.flatMap((p) => p.results),
     type,
@@ -260,7 +262,11 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
             onChange={(e) => setText(e.target.value)}
           />
           <span className="asset-search-total" aria-live="polite">
-            {list.isPending ? "Searching…" : `${results.length} results`}
+            {!canSearch
+              ? "Type 3+ characters"
+              : list.isPending
+                ? "Searching…"
+                : `${results.length} results`}
           </span>
           <Menu
             label="Online asset type"
@@ -320,18 +326,26 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
         />
       </div>
       <div className="asset-scroll">
-        {errors.map((e) => (
-          <p className="online-error" role="status" key={e}>
-            {e}
-          </p>
-        ))}
-        {list.isPending && (
+        {!canSearch && (
+          <div className="empty-state">
+            <Search size={28} />
+            <h3>Search online assets</h3>
+            <p>Type at least 3 characters to search Hugging Face and Civitai.</p>
+          </div>
+        )}
+        {canSearch &&
+          errors.map((e) => (
+            <p className="online-error" role="status" key={e}>
+              {e}
+            </p>
+          ))}
+        {canSearch && list.isPending && (
           <div className="empty-state" role="status">
             <Loader2 size={26} className="online-spin" />
             <h3>Searching Hugging Face and Civitai…</h3>
           </div>
         )}
-        {list.isError && (
+        {canSearch && list.isError && (
           <div className="empty-state" role="alert">
             <Search size={28} />
             <h3>Online search is unavailable</h3>
@@ -339,7 +353,7 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
             <Btn onClick={() => void list.refetch()}>Try again</Btn>
           </div>
         )}
-        {list.isSuccess && results.length === 0 && (
+        {canSearch && list.isSuccess && results.length === 0 && (
           <div className="empty-state">
             <Search size={28} />
             <h3>No results found</h3>
@@ -430,7 +444,7 @@ export function OnlineView({ model, start }: { model: demo.Model; start: Start }
             })}
           </div>
         )}
-        {list.hasNextPage && (
+        {canSearch && list.hasNextPage && (
           <div className="online-more">
             <Btn disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
               {list.isFetchingNextPage ? "Loading…" : "Load more"}

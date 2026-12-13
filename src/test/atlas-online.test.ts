@@ -55,6 +55,11 @@ const civitaiRaw = {
 };
 
 describe("online search", () => {
+  it("requires at least 3 non-whitespace characters before searching", () => {
+    expect(o.canSearchOnline("")).toBe(false);
+    expect(o.canSearchOnline("  ab  ")).toBe(false);
+    expect(o.canSearchOnline("  qwen  ")).toBe(true);
+  });
   it("maps each base model to the search terms of both sites", () => {
     expect(o.onlineTerms(qwen)).toMatchObject({ search: "qwen image 2.1", civitai: ["Qwen 2.1"] });
     expect(o.onlineTerms(a.models.find((m) => m.id === "wan")!).civitai).toContain(
@@ -102,12 +107,22 @@ describe("online search", () => {
   it("merges both sites into one list, filtered by type and ordered by the sort", () => {
     const hf = o.normalizeHf(hfRaw)!;
     const cv = o.normalizeCivitai(civitaiRaw)!;
-    const ck = { ...cv, key: "civitai:9", type: "Checkpoints", downloads: 5, files: [] };
+    const ck = {
+      ...cv,
+      key: "civitai:9",
+      type: "Checkpoints",
+      downloads: 5,
+      files: [{ ...cv.files[0]!, path: "workflow.json", type: "Workflows" }],
+    };
     expect(
       o.mergeResults([cv, hf, ck, hf], "All types", "Most downloaded").map((r) => r.key),
     ).toEqual([hf.key, cv.key, ck.key]);
     expect(o.mergeResults([cv, hf, ck], "Checkpoints", "Most downloaded")).toEqual([ck]);
-    expect(o.mergeResults([cv, hf, ck], "Workflows", "Most downloaded")).toEqual([hf]);
+    const workflow = { ...cv, key: "civitai:10", type: "Workflows" };
+    // The checkpoint and LoRA both contain workflow files but are not workflow results.
+    expect(o.mergeResults([cv, hf, ck, workflow], "Workflows", "Most downloaded")).toEqual([
+      workflow,
+    ]);
     expect(o.mergeResults([cv, hf], "All types", "Most liked")[0]).toBe(hf);
   });
   it("recommends a safetensors file that fits and is not already on the server", () => {
