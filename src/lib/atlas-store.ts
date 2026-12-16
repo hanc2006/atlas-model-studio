@@ -2,6 +2,7 @@ import { createStore } from "zustand/vanilla";
 import { createContext, useContext, type Dispatch, type SetStateAction } from "react";
 import { useStore } from "zustand";
 import * as demo from "./atlas";
+import { initialBridge, defaultInstallOptions, type BridgeConnection, type RemoteProbe, type InstallOptions, type InstallSnapshot } from "./atlas-bridge";
 export type DialogKind =
   | "recipes"
   | "editor"
@@ -80,6 +81,12 @@ function dialogDefaults(
   };
 }
 export type AtlasState = {
+  bridge: BridgeConnection;
+  probes: Record<string, RemoteProbe>;
+  installOptions: InstallOptions;
+  liveInstall: { podId: string; snapshot: InstallSnapshot } | null;
+  installStreamError: string;
+  installStreamRevision: number;
   models: demo.Model[];
   assets: demo.Asset[];
   recipes: demo.Recipe[];
@@ -119,6 +126,12 @@ export function createAtlasStore() {
   const cache = demo.syncSources(demo.defaultSources, {}).cache;
   const initial = demo.buildCatalog(demo.defaultSources, cache, demo.serverFiles);
   const store = createStore<AtlasState>(() => ({
+    bridge: { ...initialBridge },
+    probes: {},
+    installOptions: { ...defaultInstallOptions },
+    liveInstall: null,
+    installStreamError: "",
+    installStreamRevision: 0,
     models: demo.models,
     assets: initial.assets,
     catalogs: {},

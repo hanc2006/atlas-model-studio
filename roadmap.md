@@ -1,3 +1,11 @@
+# Real SSH and ComfyUI setup
+- [x] Replace the template README with project features, architecture, backend and current prototype boundaries.
+- [ ] Add protected local Node.js bridge and supplied Python installer.
+- [ ] Run detached remote installation with reconnect, cancel, logs and final health check.
+- [ ] Connect Settings, Servers, overview and Setup to the bridge; keep disconnected operation clearly simulated.
+- [ ] Verify bridge rules, mock-SSH integration and desktop/phone UI.
+- [ ] Check a real GPU install: waiting for the owner to run the bridge with their SSH access.
+
 # Online asset search
 - [x] Show declared generation-task labels on LoRA cards and details without changing asset types; live Hugging Face checks passed on desktop and phone, with 49 tests passing.
 - [x] Add the shared Civitai token to authenticated live searches and result details.

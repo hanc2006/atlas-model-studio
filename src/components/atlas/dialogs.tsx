@@ -27,6 +27,7 @@ import {
 import { Btn, Badge, Field, Modal } from "./shared";
 import { SourceEditor } from "./source-editor";
 import { CatalogSummary } from "./catalog-summary";
+import { BridgeSettings, LiveSetup, probeBridge } from "./bridge-controls";
 import { getCivitaiAuthStatus } from "@/lib/online-search.functions";
 type Props = {
   dialog: DialogKind;
@@ -139,6 +140,7 @@ export function AtlasDialogs(p: Props) {
   const [logs, setLogs] = useAtlasState("logs");
   const [models] = useAtlasState("models");
   const [assets] = useAtlasState("assets");
+  const [bridge] = useAtlasState("bridge");
   const [, setSettingsTab] = useAtlasState("settingsTab");
   useEffect(() => {
     if (!running) return;
@@ -153,7 +155,7 @@ export function AtlasDialogs(p: Props) {
     }
   }, [progress, done, p.dialog]);
   useEffect(() => {
-    if (!checking) return;
+    if (!checking || bridge.token) return;
     const t = setTimeout(() => {
       setChecking(false);
       if (p.dialog === "server") {
@@ -173,7 +175,7 @@ export function AtlasDialogs(p: Props) {
       } else p.notice("Demo environment checks complete.");
     }, 700);
     return () => clearTimeout(t);
-  }, [checking]);
+  }, [checking, bridge.token]);
   const footer = (action: () => void, label: string) => (
     <div className="modal-footer">
       <Btn onClick={close}>Cancel</Btn>
@@ -483,7 +485,7 @@ export function AtlasDialogs(p: Props) {
       >
         <div className="modal-tabs">
           <div className="segments">
-            {["Installation", "Catalog", "Authentication"].map((x) => (
+            {["Installation", "Catalog", "Authentication", "Bridge"].map((x) => (
               <button
                 className={tab === x ? "active" : ""}
                 key={x}
@@ -496,9 +498,10 @@ export function AtlasDialogs(p: Props) {
               </button>
             ))}
           </div>
-          <Badge>DEMO SETTINGS</Badge>
+          <Badge>{tab === "Bridge" ? "LOCAL CONNECTION" : "DEMO SETTINGS"}</Badge>
         </div>
         <div className="modal-body form-stack">
+          {tab === "Bridge" && <BridgeSettings />}
           {tab === "Installation" && (
             <>
               <section className="form-panel">
@@ -664,7 +667,7 @@ export function AtlasDialogs(p: Props) {
       <Modal title="Connect remote GPU server" eyebrow="REMOTE SSH SERVER" close={close}>
         <div className="modal-body form-stack">
           <div className="card-label">
-            <span>SAVED DEMO PODS</span>
+            <span>{bridge.token ? "SAVED SERVERS" : "SAVED DEMO PODS"}</span>
             <Btn
               tone="ghost"
               onClick={() =>
@@ -732,7 +735,7 @@ export function AtlasDialogs(p: Props) {
           <Field label="Remote base directory">
             <input value={pod.base} onChange={(e) => setPod({ ...pod, base: e.target.value })} />
           </Field>
-          <Badge>SIMULATED CONNECTION · NO SSH EXECUTION</Badge>
+          <Badge tone={bridge.token ? "success" : "neutral"}>{bridge.token ? "LIVE SSH VIA LOCAL BRIDGE" : "SIMULATED CONNECTION · NO SSH EXECUTION"}</Badge>
           {error && (
             <p role="alert" className="error-text">
               {error}
@@ -752,9 +755,16 @@ export function AtlasDialogs(p: Props) {
               setError("Enter a valid host, user, absolute directory, and port (1–65535).");
               return;
             }
-            setChecking(true);
+            if (bridge.token) {
+              setChecking(true); setError("");
+              const next = { ...pod, id: pod.id || crypto.randomUUID(), name: pod.name.trim() || `Pod ${p.pods.length + 1}` };
+              void probeBridge(store, next, p.settings).then(() => {
+                p.setPods(prev => prev.some(x => x.id === next.id) ? prev.map(x => x.id === next.id ? next : x) : [...prev, next]);
+                p.setPodId(next.id); p.notice("SSH connection verified. Server overview updated."); close();
+              }).catch(e => setError(e instanceof Error ? e.message : "SSH connection failed.")).finally(() => setChecking(false));
+            } else setChecking(true);
           },
-          checking ? "Checking demo server…" : "Save & check server",
+          checking ? (bridge.token ? "Checking SSH…" : "Checking demo server…") : "Save & check server",
         )}
       </Modal>
     );
@@ -943,6 +953,7 @@ export function AtlasDialogs(p: Props) {
       </Modal>
     );
   }
+  if (p.dialog === "setup" && bridge.token) return <LiveSetup close={close} />;
   if (p.dialog === "setup")
     return (
       <Modal
