@@ -43,6 +43,7 @@ import { Btn, Badge, Modal } from "./shared";
 import { AtlasDialogs } from "./dialogs";
 import { ComfyPanel } from "./comfy-panel";
 import { OnlineView } from "./online-view";
+import { BridgeMonitor } from "./bridge-controls";
 import {
   AtlasStoreContext,
   createAtlasStore,
@@ -90,6 +91,14 @@ function AtlasWorkspace() {
   const [remove, setRemove] = useAtlasState("remove");
   const [bulkRemove, setBulkRemove] = useAtlasState("bulkRemove");
   const [job, setJob] = useAtlasState("job");
+  const [bridge] = useAtlasState("bridge");
+  const [probes] = useAtlasState("probes");
+  const [liveInstall] = useAtlasState("liveInstall");
+  const liveMode = !!bridge.token;
+  const remote = liveMode ? probes[podId] : undefined;
+  const liveValue = (value: string | number | undefined, fallback: string | number) => liveMode ? value ?? "—" : fallback;
+  const diskPct = remote ? Math.round(remote.diskUsedGb / remote.diskTotalGb * 100) : 0;
+  const cuda = remote?.cudaVersion.match(/CUDA Version: ([\d.]+)/)?.[1];
   const model = models.find((m) => m.id === search.model) ?? models[0]!;
   const pod = pods.find((p) => p.id === podId) ?? pods[0];
   const media = ["All", "Image", "Video"].includes(search.media ?? "") ? search.media! : "All";
@@ -175,6 +184,7 @@ function AtlasWorkspace() {
   }, [notice]);
   return (
     <div className="atlas-app">
+      <BridgeMonitor />
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark">
@@ -184,9 +194,10 @@ function AtlasWorkspace() {
             atlas<span className="brand-sub">MODEL WORKSPACE</span>
           </span>
           <span className="brand-divider" />
-          <Badge>DEMO</Badge>
+          <Badge>{liveMode ? "LIVE SSH · DEMO ASSETS" : "DEMO"}</Badge>
         </div>
         <div className="header-actions">
+          {liveInstall && <Btn onClick={() => { setPodId(liveInstall.podId); setDialog("setup"); }}>Installation {liveInstall.snapshot.status}</Btn>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Btn aria-label={`Select pod: ${pod?.name ?? "None"}`}>
@@ -273,36 +284,36 @@ function AtlasWorkspace() {
                 <Server size={15} />
                 REMOTE SERVER
               </span>
-              <Badge tone="success">CONNECTED</Badge>
+              <Badge tone={remote ? "success" : "neutral"}>{liveMode ? remote ? "LIVE SSH" : "NOT CHECKED" : "DEMO"}</Badge>
             </div>
             <h2>
-              NVIDIA A40 <span className="muted">46 GB</span>
+              {liveValue(remote?.gpuName, "NVIDIA A40")} <span className="muted">{liveValue(remote?.gpuVram, "46 GB")}</span>
             </h2>
             <div className="hardware-tags">
               <span>
-                CUDA <b>13.2</b>
+                CUDA <b>{liveValue(cuda, "13.2")}</b>
               </span>
               <span>
-                Driver <b>595.112.13</b>
+                Driver <b>{liveValue(remote?.cudaDriver, "595.112.13")}</b>
               </span>
             </div>
             <div className="server-resources overview-footer">
               <TooltipProvider delayDuration={100}>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button className="processor-details" aria-label="Processor details: 12 vCPUs">
+                    <button className="processor-details" aria-label={`Processor details: ${liveValue(remote?.cpuCount, 12)} vCPUs`}>
                       <span>vCPU</span>
-                      <strong>12</strong>
+                      <strong>{liveValue(remote?.cpuCount, 12)}</strong>
                     </button>
                   </TooltipTrigger>
                   <TooltipContent className="model-distribution-tooltip">
-                    AMD EPYC 7443 24-Core Processor
+                    {liveValue(remote?.processor, "AMD EPYC 7443 24-Core Processor")}
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
               <div>
                 <span>Memory</span>
-                <strong>62 GB</strong>
+                <strong>{liveValue(remote?.memoryGb, 62)} GB</strong>
               </div>
             </div>
           </article>
@@ -312,21 +323,21 @@ function AtlasWorkspace() {
                 <HardDrive size={15} />
                 ENVIRONMENT
               </span>
-              <span className="small-blue">3% used</span>
+              <span className="small-blue">{liveValue(remote ? diskPct : undefined, 3)}% used</span>
             </div>
             <h2 className="storage-number">
-              382
+              {liveValue(remote?.diskFreeGb, 382)}
               <span>
                 {" "}
-                GB <small>10/392 GB</small>
+                GB <small>{liveValue(remote?.diskUsedGb, 10)}/{liveValue(remote?.diskTotalGb, 392)} GB</small>
               </span>
             </h2>
             <div className="disk-bar">
-              <span />
+              <span style={liveMode ? { width: `${diskPct}%`, minWidth: 0 } : undefined} />
             </div>
             <div className="environment-software overview-footer">
-              <span>Ubuntu 24.04.5 LTS</span>
-              <span>Python <b>3.12.3</b></span>
+              <span>{liveValue(remote?.os, "Ubuntu 24.04.5 LTS")}</span>
+              <span>{liveValue(remote?.pythonVersion, "Python 3.12.3")}</span>
             </div>
           </article>
           <article className="overview-card">
@@ -335,24 +346,24 @@ function AtlasWorkspace() {
                 <Activity size={15} />
                 COMFYUI
               </span>
-              <Badge tone="success">RUNNING</Badge>
+              <Badge tone={remote?.comfyRunning ? "success" : "neutral"}>{liveMode ? remote ? remote.comfyRunning ? "RUNNING" : "STOPPED" : "NOT CHECKED" : "DEMO"}</Badge>
             </div>
             <h2 className="revision">
-              c21722a
+              {liveValue(remote ? remote.comfyVersion || "Not installed" : undefined, "c21722a")}
               <Btn aria-label="Open ComfyUI" tone="ghost" onClick={() => setComfyPanel("open")}>
                 <ArrowUpRight size={16} />
               </Btn>
             </h2>
-            <code className="path-label">{settings.path}</code>
+            <code className="path-label">{liveValue(remote?.comfyPath, settings.path)}</code>
             <div className="overview-bottom overview-footer">
               <span>
-                Models <b>{models.filter((m) => m.installed).length}</b>
+                Models <b>{liveValue(remote?.remoteModelsCount, models.filter((m) => m.installed).length)}</b>
               </span>
               <span>
-                Nodes <b>23</b>
+                Nodes <b>{liveValue(remote?.customNodesCount, 23)}</b>
               </span>
               <span>
-                Port <b>{settings.port}</b>
+                Port <b>{liveValue(remote?.comfyPort, settings.port)}</b>
               </span>
             </div>
           </article>
@@ -366,7 +377,7 @@ function AtlasWorkspace() {
                 {models.filter((m) => m.installed).length} / {models.length}
               </Badge>
             </div>
-            <p className="model-bar-caption">Installed models on this server</p>
+            <p className="model-bar-caption">{liveMode ? "Demo catalog models (not the SSH scan)" : "Installed models on this server"}</p>
             <TooltipProvider delayDuration={100} disableHoverableContent>
               <div className="model-distribution" role="group" aria-label="Installed model distribution">
                 {demo.installedModelList(models, "All").map((m) => (

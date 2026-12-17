@@ -123,29 +123,26 @@ except Exception as e: put(dict(status='failed',error=str(e)))
 finally: config.unlink(missing_ok=True)
 `;
 const startCode = String.raw`
-import pathlib, os, subprocess, sys
+import pathlib, os, subprocess, sys, fcntl
 base=pathlib.Path(p['base']); root=base/'.atlas'/'install'; root.mkdir(parents=True,exist_ok=True); os.chmod(root,0o700)
-lock=root/'lock'
-try: lock.mkdir()
-except FileExistsError:
-    status=json.loads((root/'status.json').read_text()) if (root/'status.json').exists() else {}
-    pid=int((root/'pid').read_text()) if (root/'pid').exists() else 0
-    alive=False
-    if pid:
-        try: os.kill(pid,0); alive=True
-        except OSError: pass
-    if alive and status.get('status') not in ['completed','failed','cancelled']: raise RuntimeError('An install is already running on this server.')
-    lock.rmdir(); lock.mkdir()
-try:
-    for name in ['setup_comfyui.py','worker.py']:
-        (root/name).write_bytes(base64.b64decode(p[name])); os.chmod(root/name,0o700)
-    (root/'config.json').write_text(json.dumps(p['config'])); os.chmod(root/'config.json',0o600)
-    (root/'install.log').write_text('')
-    (root/'status.json').write_text(json.dumps(dict(status='queued')))
-    child=subprocess.Popen([sys.executable,'-u',str(root/'worker.py'),str(root)],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)
-    (root/'pid').write_text(str(child.pid))
-    print(json.dumps(dict(status='running')))
-finally: lock.rmdir()
+lock=(root/'install.lock').open('a')
+try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+except BlockingIOError: raise RuntimeError('An installation is being started on this server.')
+status=json.loads((root/'status.json').read_text()) if (root/'status.json').exists() else {}
+pid=int((root/'pid').read_text()) if (root/'pid').exists() else 0
+alive=False
+if pid:
+    try: os.kill(pid,0); alive=True
+    except OSError: pass
+if alive and status.get('status') not in ['completed','failed','cancelled']: raise RuntimeError('An install is already running on this server.')
+for name in ['setup_comfyui.py','worker.py']:
+    (root/name).write_bytes(base64.b64decode(p[name])); os.chmod(root/name,0o700)
+(root/'config.json').write_text(json.dumps(p['config'])); os.chmod(root/'config.json',0o600)
+(root/'install.log').write_text('')
+(root/'status.json').write_text(json.dumps(dict(status='queued')))
+child=subprocess.Popen([sys.executable,'-u',str(root/'worker.py'),str(root)],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)
+(root/'pid').write_text(str(child.pid))
+print(json.dumps(dict(status='running')))
 `;
 const statusCode = String.raw`
 import pathlib, os, collections, signal

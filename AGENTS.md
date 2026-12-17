@@ -33,7 +33,7 @@ use the editor.
 - Keep Atlas demo fixtures and pure validation/transfer helpers in `src/lib/atlas.ts`, so rules are independently testable.
 - Use a per-mounted-workspace Zustand vanilla store with React context in `src/lib/atlas-store.ts` for shared data, dialog drafts, logs, and UI state; keep shareable filters in the router, avoiding singleton SSR state and persistent browser storage.
 - Keep workspace and dialog presentation in `src/components/atlas`; use the router's URL search state for shareable model/filter selections.
-- Atlas-managed operations are simulated and browser-local; the remote ComfyUI iframe and the Online tab's live Hugging Face/Civitai search are the explicit exceptions, so never present those as simulated. Downloads and catalog fetches stay simulated.
+- Atlas downloads, deletion, model installation and catalog fetches remain simulated; the ComfyUI iframe, Online search and explicitly paired local SSH bridge are real-network exceptions, so never mix demo overview data with live probes.
 - Keep the non-modal ComfyUI panel in `src/components/atlas/comfy-panel.tsx` with lifecycle, geometry, and fullscreen state in the workspace store; use pointer capture for bounded dragging/resizing and preserve the iframe and floating geometry through minimize/fullscreen transitions.
 - Use semantic design tokens in `src/styles.css` for Atlas surfaces and status colors to keep the workspace and dialogs consistent.
 - The catalog is derived, never hand-edited: `buildCatalog` in `src/lib/atlas.ts` resolves assets from per-server sources, the commit-keyed fetch cache and the server file scan; the store recomputes `assets` whenever one of those changes, so status and External flags cannot drift.
@@ -49,3 +49,6 @@ use the editor.
 - Online results reach the catalog only through `addCatalogFile` (sources plus the fetch cache) and the server only through a job's `files`, so the catalog stays derived by `buildCatalog`.
 - Online tab filters, the open result and the active Catalog/Online tab live in the URL search state; the detail panel's file choice lives in the store's dialog state.
 - Normalize generation-task metadata in `atlas-online.ts`, separately from asset types; use explicit task tags/pipeline metadata or unambiguous base-model task tokens, never free-text guesses, so LoRA filters stay strict.
+
+- Keep the local Node.js/OpenSSH runtime under `bridge/`, never imported by the hosted application; browser calls pair with a loopback-only bearer-protected bridge, so private SSH keys stay on the owner's computer.
+- Keep SSH installer state and logs durable on the GPU server and bridge job references on the bridge machine; stream observation belongs to the mounted workspace rather than Setup, so closing a dialog cannot cancel installation.
