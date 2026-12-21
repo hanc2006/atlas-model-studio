@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
-import * as demo from "@/lib/atlas";
+import type * as atlas from "@/lib/atlas";
 import type { Job } from "@/lib/atlas-store";
 import { downloadBundlesFn } from "@/functions/ssh.functions";
 import type { DownloadBundle } from "@/server/schemas";
@@ -10,17 +10,13 @@ import { ProgressBody } from "./progress-body";
 type Props = {
   close: () => void;
   job: Job | null;
-  pods: demo.Pod[];
+  pods: atlas.Pod[];
   podId: string;
-  settings: demo.Settings;
+  settings: atlas.Settings;
   complete: () => void;
   notice: (s: string) => void;
 };
 
-/**
- * Maps the UI `Job` files into validated `DownloadBundle[]` expected by `downloadBundlesFn`.
- * If your `Job` object already attaches `bundles?: DownloadBundle[]`, those are used directly.
- */
 function buildBundlesFromJob(job: Job | null): DownloadBundle[] {
   if (!job) return [];
   const attached = (job as Job & { bundles?: DownloadBundle[] }).bundles;
@@ -30,10 +26,11 @@ function buildBundlesFromJob(job: Job | null): DownloadBundle[] {
 
   return (job.files || []).map((file, idx) => {
     const cleanName = file.path.split("/").pop() || `asset-${idx + 1}`;
-    const folderName = cleanName
-      .replace(/\.[^.]+$/, "")
-      .replace(/[^a-zA-Z0-9._-]+/g, "_")
-      .replace(/^[^a-zA-Z0-9]+/, "") || `bundle_${idx + 1}`;
+    const folderName =
+      cleanName
+        .replace(/\.[^.]+$/, "")
+        .replace(/[^a-zA-Z0-9._-]+/g, "_")
+        .replace(/^[^a-zA-Z0-9]+/, "") || `bundle_${idx + 1}`;
 
     return {
       assetType: "MODEL",
@@ -43,7 +40,7 @@ function buildBundlesFromJob(job: Job | null): DownloadBundle[] {
       sourceRole: "BASE",
       provider: "hf",
       branch: "main",
-      repoId: (file as { repoId?: string }).repoId || "unknown/repo",
+      repoId: (file as atlas.RemoteFile & { repoId?: string }).repoId || "unknown/repo",
       folderName,
       files: [file.path],
     };
@@ -66,7 +63,6 @@ export function DownloadProgressDialog({
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
-  const [fileStatuses, setFileStatuses] = useState<Record<string, string>>({});
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -89,7 +85,6 @@ export function DownloadProgressDialog({
       setProgress(0);
       setError("");
       setLogs([]);
-      setFileStatuses({});
 
       try {
         const stream = await downloadBundlesFn({
@@ -112,17 +107,6 @@ export function DownloadProgressDialog({
           if (event.type === "dl_progress") {
             if (typeof event.pct === "number") setProgress(event.pct);
             if (event.detail) setDetail(event.detail);
-
-            if (
-              typeof event.bundleIndex === "number" &&
-              typeof event.fileIndex === "number" &&
-              event.fileStatus
-            ) {
-              const filePath = bundles[event.bundleIndex]?.files[event.fileIndex];
-              if (filePath) {
-                setFileStatuses((prev) => ({ ...prev, [filePath]: event.fileStatus! }));
-              }
-            }
           } else if (event.type === "log") {
             setLogs((prev) => [...prev.slice(-499), event.line]);
           } else if (event.type === "done") {
@@ -151,7 +135,7 @@ export function DownloadProgressDialog({
     return () => {
       controller.abort();
     };
-  }, [job?.id]);
+  }, [job?.title]);
 
   const handleCancel = () => {
     abortRef.current?.abort();
@@ -175,7 +159,6 @@ export function DownloadProgressDialog({
           done={done}
           logs={logs}
           files={job?.files ?? []}
-          fileStatuses={fileStatuses}
           commandLabel={`$ ssh ${activePod?.user ?? "root"}@${activePod?.host ?? "remote"} python3 -u remote_download.py`}
         />
         {error && (
