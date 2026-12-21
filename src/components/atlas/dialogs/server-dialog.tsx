@@ -1,22 +1,23 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { Plus } from "lucide-react";
-import * as demo from "@/lib/atlas";
-import { useAtlasDialogState } from "@/lib/atlas-store";
+import * as atlas from "@/lib/atlas";
+import { useAtlasDialogState, useAtlasState } from "@/lib/atlas-store";
 import { probeServerFn } from "@/functions/ssh.functions";
 import { Badge, Btn, Field, Modal } from "../shared";
 
 type Props = {
   close: () => void;
-  pods: demo.Pod[];
-  setPods: Dispatch<SetStateAction<demo.Pod[]>>;
+  pods: atlas.Pod[];
+  setPods: Dispatch<SetStateAction<atlas.Pod[]>>;
   setPodId: Dispatch<SetStateAction<string>>;
-  settings: demo.Settings;
+  settings: atlas.Settings;
   notice: (s: string) => void;
 };
 
 export function ServerDialog({ close, pods, setPods, setPodId, settings, notice }: Props) {
   const [pod, setPod] = useAtlasDialogState("pod");
   const [ssh, setSsh] = useAtlasDialogState("ssh");
+  const [, setProbes] = useAtlasState("probes");
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
 
@@ -48,7 +49,7 @@ export function ServerDialog({ close, pods, setPods, setPodId, settings, notice 
         },
       });
 
-      const next: demo.Pod = {
+      const next: atlas.Pod = {
         ...pod,
         id: pod.id || crypto.randomUUID(),
         name: pod.name.trim() || probe.host || `Pod ${pods.length + 1}`,
@@ -59,6 +60,7 @@ export function ServerDialog({ close, pods, setPods, setPodId, settings, notice 
           ? prev.map((x) => (x.id === next.id ? next : x))
           : [...prev, next],
       );
+      setProbes((prev) => ({ ...prev, [next.id]: probe }));
       setPodId(next.id);
       notice(`Connected to ${probe.host} (${probe.gpuName}).`);
       close();
@@ -123,7 +125,7 @@ export function ServerDialog({ close, pods, setPods, setPodId, settings, notice 
               placeholder="ssh root@example.com -p 22123 -i ~/.ssh/id_ed25519"
               onChange={(e) => {
                 setSsh(e.target.value);
-                setPod({ ...pod, ...demo.parseSSH(e.target.value) });
+                setPod({ ...pod, ...atlas.parseSSH(e.target.value) });
               }}
             />
           </Field>
