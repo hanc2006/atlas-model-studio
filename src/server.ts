@@ -1,4 +1,5 @@
 import "./lib/error-capture";
+import { closeComfyTunnel } from './server/ssh.server'
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -62,3 +63,13 @@ export default {
     }
   },
 };
+
+process.on('SIGINT', () => {
+  closeComfyTunnel()
+  process.exit(0)
+})
+
+process.on('SIGTERM', () => {
+  closeComfyTunnel()
+  process.exit(0)
+})
