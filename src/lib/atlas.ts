@@ -1,3 +1,5 @@
+import type { DownloadBundle } from "@/server/schemas";
+
 export type Model = {
   id: string;
   name: string;
@@ -6,6 +8,7 @@ export type Model = {
   size: number;
   installed: boolean;
 };
+
 export const models: Model[] = [
   { id: "qwen21", name: "Qwen Image", version: "2.1", media: "Image", size: 6.8, installed: true },
   { id: "krea2", name: "Krea", version: "2", media: "Image", size: 4.8, installed: true },
@@ -25,6 +28,7 @@ export const models: Model[] = [
   { id: "ltx23", name: "LTX", version: "2.3", media: "Video", size: 8.2, installed: false },
   { id: "ltx25", name: "LTX", version: "2.5", media: "Video", size: 11.2, installed: false },
 ];
+
 export type Asset = {
   id: string;
   model: string;
@@ -39,6 +43,69 @@ export type Asset = {
   external: boolean;
   description: string;
 };
+
+export type DialogKind =
+  | "recipes"
+  | "editor"
+  | "logs"
+  | "settings"
+  | "sources"
+  | "server"
+  | "setup"
+  | "export"
+  | "progress"
+  | "install"
+  | null;
+
+export type Job = {
+  title: string;
+  ids: string[];
+  modelId: string | null;
+  files: RemoteFile[];
+  bundles?: DownloadBundle[];
+};
+
+const ASSET_TYPE_MAP: Record<string, DownloadBundle["assetType"]> = {
+  LoRAs: "LORA",
+  Characters: "CHARACTER",
+  Checkpoints: "MODEL",
+  Workflows: "WORKFLOW",
+  Nodes: "NODE",
+};
+
+/** Converts a catalog `Asset` into a validated `DownloadBundle` for `downloadBundlesFn`. */
+export function assetToDownloadBundle(asset: Asset, list: Model[] = models): DownloadBundle {
+  const modelObj = list.find((m) => m.id === asset.model);
+  const family = modelObj?.name.replace(/\s+/g, "") || asset.model || "General";
+  const kind = modelObj?.media === "Video" ? "VIDEO" : "IMAGE";
+  const assetType = ASSET_TYPE_MAP[asset.type] ?? "MODEL";
+  const isGithub = asset.repo.includes("github.com") || asset.repo.startsWith("amao2001/");
+  const cleanFolder =
+    asset.file
+      .replace(/\.[^.]+$/, "")
+      .replace(/[^a-zA-Z0-9._-]+/g, "_")
+      .replace(/^[^a-zA-Z0-9]+/, "") || "bundle";
+
+  return {
+    assetType,
+    kind,
+    family,
+    name: asset.name,
+    sourceRole: isGithub
+      ? "GITHUB"
+      : assetType === "CHARACTER"
+        ? "CHARACTERS"
+        : assetType === "MODEL"
+          ? "CHECKPOINTS"
+          : "BASE",
+    provider: isGithub ? "github" : "hf",
+    branch: "main",
+    repoId: asset.repo,
+    folderName: cleanFolder,
+    files: [asset.path],
+  };
+}
+
 export function filterAssets(
   list: Asset[],
   model: string,
@@ -54,12 +121,15 @@ export function filterAssets(
       `${a.name} ${a.repo}`.toLowerCase().includes(q.toLowerCase()),
   );
 }
+
 export function toggleSelection(ids: string[], id: string) {
   return ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
 }
+
 export function installedModelList(list: Model[], media: string) {
   return list.filter((m) => m.installed && (media === "All" || m.media === media));
 }
+
 export function modelAssetStats(list: Asset[], modelId: string) {
   return [
     ["CK", "Checkpoints"], ["LR", "LoRAs"], ["WF", "Workflows"],
@@ -69,6 +139,7 @@ export function modelAssetStats(list: Asset[], modelId: string) {
     count: list.filter((a) => a.model === modelId && a.installed && a.type === type).length,
   }));
 }
+
 /** Bulk actions are scoped to the visible results and the asset's server status. */
 export function assetSelection(visible: Asset[], ids: string[]) {
   const selected = visible.filter((a) => ids.includes(a.id));
@@ -82,6 +153,7 @@ export function assetSelection(visible: Asset[], ids: string[]) {
     remove: selected.filter((a) => a.installed),
   };
 }
+
 export type Recipe = {
   id: string;
   name: string;
@@ -90,6 +162,7 @@ export type Recipe = {
   files: string;
   nodes: string;
 };
+
 export const recipes: Recipe[] = [
   {
     id: "pi",
@@ -118,6 +191,7 @@ export const recipes: Recipe[] = [
     nodes: "https://github.com/kijai/ComfyUI-KJNodes.git",
   },
 ];
+
 export function validateRecipe(r: Recipe) {
   if (!r.name.trim()) return "Enter a recipe name.";
   if (
@@ -131,6 +205,7 @@ export function validateRecipe(r: Recipe) {
     return "Use one valid GitHub HTTPS URL per node.";
   return "";
 }
+
 export type Pod = {
   id: string;
   name: string;
@@ -140,6 +215,7 @@ export type Pod = {
   key: string;
   base: string;
 };
+
 export const pods: Pod[] = [1, 2, 3, 4].map((i) => ({
   id: `pod${i}`,
   name: `Pod ${i}`,
@@ -149,6 +225,7 @@ export const pods: Pod[] = [1, 2, 3, 4].map((i) => ({
   key: "~/.ssh/id_ed25519",
   base: "/workspace",
 }));
+
 export function parseSSH(command: string): Partial<Pod> {
   const host = command.match(/(?:^|\s)([\w.-]+)@([\w.-]+)/);
   const port = command.match(/(?:^|\s)-p\s+(\d+)/);
@@ -159,8 +236,10 @@ export function parseSSH(command: string): Partial<Pod> {
     ...(key ? { key: key[1] ?? "" } : {}),
   };
 }
+
 /* ---------- Catalog: sources, simulated remotes, detection engine ---------- */
 export type SourceEntry = { path: string; types?: string[]; models?: string[] };
+
 /**
  * `types` and `models` on the source are the defaults for the whole repository and for rules
  * that do not set their own. With no rules in `assets` the whole repository is imported.
@@ -172,15 +251,19 @@ export type Source = {
   models?: string[];
   assets: SourceEntry[];
 };
+
 /** Sizes are in MB. */
 export type RemoteFile = { path: string; size: number };
+
 export type RemoteRepo = { commit: string; files: RemoteFile[] };
+
 export type LogEntry = {
   name: string;
   source: string;
   status: "Imported" | "Skipped" | "Error";
   reason: string;
 };
+
 export const defaultSources: Source[] = [
   {
     name: "Atlas Community",
@@ -204,6 +287,7 @@ export const defaultSources: Source[] = [
     assets: [{ path: "workflow", types: ["Workflows"] }],
   },
 ];
+
 /** Simulated remote repositories; nothing is requested from Hugging Face or GitHub. */
 export const remoteRepos: Record<string, RemoteRepo> = {
   "https://huggingface.co/atlas-community": {
@@ -254,6 +338,7 @@ export const remoteRepos: Record<string, RemoteRepo> = {
     ],
   },
 };
+
 /** Simulated scan of the server; includes files that were added outside Atlas. */
 export const serverFiles: RemoteFile[] = [
   { path: "models/loras/Qwen-Image-Lightning-4steps.safetensors", size: 1228 },
@@ -264,6 +349,7 @@ export const serverFiles: RemoteFile[] = [
   { path: "models/loras/krea_2_my_style.safetensors", size: 226 },
   { path: "models/loras/untitled_experiment.safetensors", size: 140 },
 ];
+
 const typeKeys: Record<string, string> = {
   lora: "LoRAs",
   checkpoint: "Checkpoints",
@@ -271,6 +357,7 @@ const typeKeys: Record<string, string> = {
   workflow: "Workflows",
   node: "Nodes",
 };
+
 export function normalizeType(value: string) {
   return typeKeys[
     value
@@ -279,17 +366,20 @@ export function normalizeType(value: string) {
       .replace(/s$/, "")
   ];
 }
+
 export function repoKey(repo: string) {
   return repo
     .trim()
     .replace(/\/(tree|blob)\/.*$/, "")
     .replace(/\/+$/, "");
 }
+
 export function repoLabel(repo: string) {
   return repoKey(repo)
     .replace(/^https:\/\/civitai\.com\/models\//, "civitai.com/")
     .replace(/^https:\/\/[^/]+\//, "");
 }
+
 export function validateSource(input: unknown): Source {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw Error("A source must be a JSON object.");
@@ -336,6 +426,7 @@ export function validateSource(input: unknown): Source {
     throw Error("A Civitai source lists single files only. Add files from the Online tab.");
   return { name, repo, ...lists(d, ""), assets };
 }
+
 /**
  * The rules the engine applies for a source: its own rules, each falling back to the source's
  * types and models, or one rule covering the whole repository when the source has none.
@@ -352,8 +443,10 @@ export function sourceRules(source: Source): SourceEntry[] {
   };
   return source.assets.length ? source.assets.map(fill) : [fill({ path: "all" })];
 }
+
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const SEP = "[ _\\-./]*";
+
 /** Finds base models named in a text (filename, repository URL, or a source's model name). */
 export function detectModels(text: string, list: Model[] = models) {
   const t = text.toLowerCase();
@@ -379,6 +472,7 @@ export function detectModels(text: string, list: Model[] = models) {
   }
   return { ids, conflict };
 }
+
 function matchModelName(token: string, list: Model[]) {
   const found = detectModels(token, list).ids;
   if (found.length) return found;
@@ -388,6 +482,7 @@ function matchModelName(token: string, list: Model[]) {
 const supported = ["json", "safetensors", "ckpt", "gguf", "pt", "py", "zip"];
 const extension = (path: string) => (/\.([a-z0-9]+)$/i.exec(path)?.[1] ?? "").toLowerCase();
 const basename = (path: string) => path.split("/").pop() ?? path;
+
 /** Guesses the asset type from the folder, the file extension, then the file size. */
 export function detectType(file: RemoteFile) {
   const ext = extension(file.path);
@@ -400,6 +495,7 @@ export function detectType(file: RemoteFile) {
     return { type: "Checkpoints", via: "folder" };
   return { type: file.size >= 2048 ? "Checkpoints" : "LoRAs", via: "file size" };
 }
+
 export function formatSize(mb: number) {
   if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
   if (mb >= 1) return `${Math.round(mb)} MB`;
@@ -412,6 +508,7 @@ const folders: Record<string, string> = {
   Workflows: "user/default/workflows",
   Nodes: "custom_nodes",
 };
+
 export function installPath(asset: Pick<Asset, "type" | "file" | "path" | "external">) {
   return asset.external ? asset.path : `${folders[asset.type] ?? "models"}/${asset.file}`;
 }
@@ -428,6 +525,7 @@ const inPath = (rule: string, file: string) => {
   const f = file.toLowerCase();
   return p === "" || p === "all" || p === "*" || f === p || f.startsWith(`${p}/`);
 };
+
 /**
  * Fetch step. A repository is only fetched when its last commit differs from the cached one.
  */
@@ -451,6 +549,7 @@ export function syncSources(
   }
   return { cache: next, fetched, unchanged, missing };
 }
+
 export function describeSync(r: { fetched: string[]; unchanged: string[]; missing: string[] }) {
   return [
     `${r.fetched.length} fetched`,
@@ -458,6 +557,7 @@ export function describeSync(r: { fetched: string[]; unchanged: string[]; missin
     ...(r.missing.length ? [`${r.missing.length} unreachable`] : []),
   ].join(", ");
 }
+
 /**
  * Resolves the catalog: applies each source's rules to its cached file list, auto-detects
  * missing types and base models, then scans the server files for status and External assets.
@@ -600,6 +700,7 @@ export function buildCatalog(
   }
   return { assets, logs };
 }
+
 export type Settings = {
   path: string;
   port: string;
@@ -608,6 +709,7 @@ export type Settings = {
   hf: string;
   github: string;
 };
+
 export const settings: Settings = {
   path: "/workspace/ComfyUI",
   port: "8188",
@@ -627,8 +729,11 @@ export const settings: Settings = {
   hf: "",
   github: "",
 };
+
 export const sections = ["pods", "catalogs", "stacks", "recipes", "paths", "tokens"] as const;
+
 export type Section = (typeof sections)[number];
+
 export type Backup = {
   pods: Pod[];
   /** One catalog (a list of sources) per server id. */
@@ -641,6 +746,7 @@ export type Backup = {
 export function selectiveExport(data: Backup, selected: Section[]) {
   return Object.fromEntries(selected.map((k) => [k, data[k]]));
 }
+
 export function partialImport(current: Backup, input: unknown): Backup {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw Error("Choose a valid Atlas JSON object.");
@@ -699,8 +805,10 @@ export function partialImport(current: Backup, input: unknown): Backup {
     ...Object.fromEntries(sections.filter((k) => k in d).map((k) => [k, d[k]])),
   };
 }
+
 /* ---------- Source editor helpers ---------- */
 export const assetTypes = Object.values(typeKeys);
+
 /** Reads a source draft leniently so a half-filled form can still be edited; null when it is not a JSON object. */
 export function readSourceDraft(text: string): Source | null {
   let data: unknown;
@@ -726,6 +834,7 @@ export function readSourceDraft(text: string): Source | null {
   });
   return { name: text_(d["name"]), repo: text_(d["repo"]), ...lists(d), assets };
 }
+
 /** Splits a rule's base-model names into the models they select and the names Atlas does not know. */
 export function resolveModelTokens(tokens: string[], list: Model[] = models) {
   const ids = new Set<string>();
@@ -737,6 +846,7 @@ export function resolveModelTokens(tokens: string[], list: Model[] = models) {
   }
   return { ids: list.filter((m) => ids.has(m.id)).map((m) => m.id), unknown };
 }
+
 /** Writes selected models as names: the family name when every version is selected, else one name per version. */
 export function modelTokens(ids: string[], list: Model[] = models) {
   const out: string[] = [];
@@ -748,6 +858,7 @@ export function modelTokens(ids: string[], list: Model[] = models) {
   }
   return out;
 }
+
 /** A readable default name taken from the repository URL. */
 export function sourceNameFromRepo(repo: string) {
   const last = repoLabel(repo).split("/").filter(Boolean).pop() ?? "";
@@ -757,6 +868,7 @@ export function sourceNameFromRepo(repo: string) {
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
 }
+
 /** Folders of a fetched repository, offered as path suggestions. */
 export function repoFolders(files: RemoteFile[]) {
   const out = new Set<string>();
@@ -766,10 +878,12 @@ export function repoFolders(files: RemoteFile[]) {
   }
   return [...out].sort();
 }
+
 /** Every folder and file of a fetched repository, offered while typing a rule's path. */
 export function repoPaths(files: RemoteFile[]) {
   return [...repoFolders(files), ...files.map((f) => f.path)];
 }
+
 /** Index of the first rule that covers a file, or -1; rules are applied top to bottom. */
 export function ruleFor(entries: SourceEntry[], filePath: string) {
   return entries.findIndex((e) => inPath(e.path, filePath));
