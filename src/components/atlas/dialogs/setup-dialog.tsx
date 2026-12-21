@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
-import * as demo from "@/lib/atlas";
+import type * as atlas from "@/lib/atlas";
+import { applyProbeResult, useAtlasStore } from "@/lib/atlas-store";
 import { installComfyUiFn, probeServerFn } from "@/functions/ssh.functions";
 import type { ProbeResult } from "@/server/schemas";
 import { Badge, Btn, Modal } from "../shared";
@@ -8,13 +9,14 @@ import { ProgressBody } from "./progress-body";
 
 type Props = {
   close: () => void;
-  pods: demo.Pod[];
+  pods: atlas.Pod[];
   podId: string;
-  settings: demo.Settings;
+  settings: atlas.Settings;
   notice: (s: string) => void;
 };
 
 export function SetupDialog({ close, pods, podId, settings, notice }: Props) {
+  const store = useAtlasStore();
   const activePod = pods.find((x) => x.id === podId) ?? pods[0];
   const [step, setStep] = useState(1);
   const [checking, setChecking] = useState(false);
@@ -46,6 +48,9 @@ export function SetupDialog({ close, pods, podId, settings, notice }: Props) {
         },
       });
       setProbeData(res);
+      if (activePod.id) {
+        applyProbeResult(store, activePod.id, res);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "SSH environment probe failed.");
     } finally {
@@ -160,7 +165,12 @@ export function SetupDialog({ close, pods, podId, settings, notice }: Props) {
                 ["CUDA environment", probeData?.cudaVersion ? `CUDA ${probeData.cudaVersion}` : "—"],
                 ["PyTorch runtime", probeData?.pytorchVersion || "Configured in setup"],
                 ["Python runtime", probeData?.pythonVersion || "—"],
-                ["Disk space", probeData ? `${probeData.diskFree} free of ${probeData.diskTotal} (${probeData.diskPct})` : "—"],
+                [
+                  "Disk space",
+                  probeData
+                    ? `${probeData.diskFree} free of ${probeData.diskTotal} (${probeData.diskPct})`
+                    : "—",
+                ],
                 [
                   "ComfyUI status",
                   probeData
@@ -184,9 +194,16 @@ export function SetupDialog({ close, pods, podId, settings, notice }: Props) {
 
         {step === 2 && (
           <div className="form-stack summary-setup">
-            <h3>{probeData?.comfyInstalled ? "Ready to update ComfyUI." : "Ready to install ComfyUI."}</h3>
+            <h3>
+              {probeData?.comfyInstalled
+                ? "Ready to update ComfyUI."
+                : "Ready to install ComfyUI."}
+            </h3>
             <p className="muted">
-              Target server: <strong>{activePod?.user}@{activePod?.host}:{activePod?.port}</strong>
+              Target server:{" "}
+              <strong>
+                {activePod?.user}@{activePod?.host}:{activePod?.port}
+              </strong>
             </p>
             {[
               probeData?.comfyInstalled
