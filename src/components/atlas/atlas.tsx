@@ -185,7 +185,7 @@ function AtlasWorkspace() {
   return (
     <div className="atlas-app">
       <BridgeMonitor />
-      <header className="app-header">
+      <header className={`app-header ${liveInstall ? "has-install" : ""}`}>
         <div className="brand">
           <span className="brand-mark">
             <Layers size={22} />
@@ -194,10 +194,10 @@ function AtlasWorkspace() {
             atlas<span className="brand-sub">MODEL WORKSPACE</span>
           </span>
           <span className="brand-divider" />
-          <Badge>{liveMode ? "LIVE SSH · DEMO ASSETS" : "DEMO"}</Badge>
+          <Badge>{liveMode ? <>LIVE SSH<span className="install-status-label"> · DEMO ASSETS</span></> : "DEMO"}</Badge>
         </div>
         <div className="header-actions">
-          {liveInstall && <Btn onClick={() => { setPodId(liveInstall.podId); setDialog("setup"); }}>Installation {liveInstall.snapshot.status}</Btn>}
+          {liveInstall && <Btn className="install-status" aria-label={`Installation ${liveInstall.snapshot.status}`} onClick={() => { setPodId(liveInstall.podId); setDialog("setup"); }}><Terminal size={14} /><span className="install-status-label">Installation {liveInstall.snapshot.status}</span></Btn>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Btn aria-label={`Select pod: ${pod?.name ?? "None"}`}>

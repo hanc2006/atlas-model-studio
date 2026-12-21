@@ -69,7 +69,7 @@ function ProbeInfo({ probe }: { probe: RemoteProbe }) {
 export function LiveSetup({ close }: { close: () => void }) {
   const store = useAtlasStore(); const [bridge] = useAtlasState("bridge"); const [pods] = useAtlasState("pods"); const [podId] = useAtlasState("podId"); const [settings] = useAtlasState("settings");
   const [probes] = useAtlasState("probes"); const [options, setOptions] = useAtlasState("installOptions"); const [live] = useAtlasState("liveInstall"); const [streamError] = useAtlasState("installStreamError");
-  const [step, setStep] = useState(1); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+  const [step, setStep] = useState(() => { const state = store.getState(); return state.liveInstall?.podId === state.podId ? 3 : 1; }); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   const pod = pods.find(p => p.id === podId); const probe = probes[podId]; const job = live?.podId === podId ? live.snapshot : null;
   const active = !!job && ["running", "queued"].includes(job.status);
   const checked = async () => { if (!pod) return; setBusy(true); setError(""); try { await probeBridge(store, pod, settings); } catch(e) { setError(message(e)); } finally { setBusy(false); } };

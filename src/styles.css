@@ -3374,3 +3374,8 @@ progress::-webkit-progress-value {
 .bridge-progress { width: 100%; height: 8px; accent-color: var(--primary); }
 .environment-software > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .bridge-options { grid-template-columns: 1fr; } .bridge-log { max-height: 240px; } }
+@media (max-width: 700px) {
+  .install-status-label { display: none; }
+  .app-header.has-install .brand > .atlas-badge { display: none; }
+  .header-actions { min-width: 0; }
+}
