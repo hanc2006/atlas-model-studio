@@ -1,5 +1,13 @@
 import type { DownloadBundle } from "@/server/schemas";
 
+const ASSET_TYPE_MAP: Record<string, DownloadBundle["assetType"]> = {
+  LoRAs: "LORA",
+  Characters: "CHARACTER",
+  Checkpoints: "MODEL",
+  Workflows: "WORKFLOW",
+  Nodes: "NODE",
+};
+
 export type Model = {
   id: string;
   name: string;
