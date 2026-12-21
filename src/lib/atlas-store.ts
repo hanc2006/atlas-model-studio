@@ -3,27 +3,7 @@ import { createContext, useContext, type Dispatch, type SetStateAction } from "r
 import { useStore } from "zustand";
 import * as atlas from "./atlas";
 import type { ProbeResult } from "@/server/schemas";
-
-export type DialogKind =
-  | "recipes"
-  | "editor"
-  | "logs"
-  | "settings"
-  | "sources"
-  | "server"
-  | "setup"
-  | "export"
-  | "progress"
-  | "install"
-  | null;
-
-/** `files` are server files a job writes directly, used for downloads from Online search. */
-export type Job = {
-  title: string;
-  ids: string[];
-  modelId: string | null;
-  files: atlas.RemoteFile[];
-};
+export type { DialogKind, Job } from "./atlas";
 
 export type DialogState = {
   tab: string;
@@ -351,6 +331,93 @@ export function useAtlasStore() {
   const store = useContext(AtlasStoreContext);
   if (!store) throw Error("Atlas store provider is missing.");
   return store;
+}
+
+/** Computes filtered assets, installed/available splits, and bulk selection state. */
+export function selectFilteredWorkspace(
+  state: Pick<AtlasState, "assets" | "selected">,
+  modelId: string,
+  category: string,
+  status: string,
+  query: string,
+) {
+  const filtered = atlas.filterAssets(state.assets, modelId, category, status, query);
+  const installed = filtered.filter((a) => a.installed);
+  const available = filtered.filter((a) => !a.installed);
+  const selection = atlas.assetSelection(filtered, state.selected);
+  return { filtered, installed, available, selection };
+}
+
+/** Builds a serializable Backup snapshot from current store state. */
+export function buildBackupFromStore(store: AtlasStore): atlas.Backup {
+  const s = store.getState();
+  return {
+    pods: s.pods,
+    catalogs: Object.fromEntries(s.pods.map((p) => [p.id, s.catalogs[p.id] ?? atlas.defaultSources])),
+    stacks: s.settings.stacks,
+    recipes: s.recipes,
+    paths: { path: s.settings.path, port: s.settings.port, script: s.settings.script },
+    tokens: { hf: s.settings.hf, github: s.settings.github },
+  };
+}
+
+/** Applies an imported Backup JSON into store state. */
+export function applyBackupToStore(store: AtlasStore, data: atlas.Backup) {
+  store.setState((s) => ({
+    pods: data.pods,
+    recipes: data.recipes,
+    settings: {
+      ...s.settings,
+      ...data.paths,
+      ...data.tokens,
+      stacks: data.stacks,
+    },
+    notice: "Configuration imported. Omitted sections were preserved.",
+  }));
+  replaceCatalogs(store, data.catalogs);
+}
+
+/** Queues a live remote download job and opens the progress dialog. */
+export function startDownloadJob(
+  store: AtlasStore,
+  title: string,
+  ids: string[],
+  modelId: string | null = null,
+  files: atlas.RemoteFile[] = [],
+) {
+  const s = store.getState();
+  const matchedAssets = s.assets.filter((a) => ids.includes(a.id));
+  const bundles = matchedAssets.map((a) => atlas.assetToDownloadBundle(a, s.models));
+
+  store.setState({
+    job: {
+      title,
+      ids,
+      modelId,
+      files: files.length ? files : matchedAssets.map((a) => ({ path: a.path, size: a.mb })),
+      bundles,
+    },
+    dialog: "progress",
+  });
+}
+
+/** Marks queued job assets/files installed in local state upon stream completion. */
+export function completeDownloadJob(store: AtlasStore) {
+  const { job } = store.getState();
+  if (job) {
+    installAssets(store, job.ids);
+    installFiles(store, job.files);
+    if (job.modelId) {
+      store.setState((s) => ({
+        models: s.models.map((m) => (m.id === job.modelId ? { ...m, installed: true } : m)),
+      }));
+    }
+  }
+  store.setState({
+    selected: [],
+    selectionOpen: false,
+    notice: "Remote installation complete. Workspace is up to date.",
+  });
 }
 
 export type AtlasStore = ReturnType<typeof createAtlasStore>;
