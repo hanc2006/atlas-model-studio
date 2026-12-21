@@ -1,13 +1,13 @@
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import setupComfyPy from '../../scripts/setup_comfyui.py?raw'
+
 
 /**
  * Loads the local setup_comfyui.py provisioner script from disk.
  */
-export async function loadSetupComfyScript(): Promise<string> {
-  const scriptPath = resolve(process.cwd(), 'scripts/setup_comfyui.py')
-  return readFile(scriptPath, 'utf8')
+export function loadSetupComfyScript(): string {
+  return setupComfyPy
 }
+
 
 /**
  * Returns the Python script uploaded to the remote server to download
