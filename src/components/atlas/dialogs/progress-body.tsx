@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Check, Download } from "lucide-react";
-import * as demo from "@/lib/atlas";
+import type * as atlas from "@/lib/atlas";
 import { Badge } from "../shared";
 
 type Props = {
@@ -10,7 +10,7 @@ type Props = {
   done: boolean;
   logs: string[];
   commandLabel?: string;
-  files?: demo.RemoteFile[];
+  files?: atlas.RemoteFile[];
 };
 
 export function ProgressBody({
@@ -34,7 +34,9 @@ export function ProgressBody({
         <div className="empty-icon">{done ? <Check size={24} /> : <Download size={24} />}</div>
         <div>
           <h3>{done ? "Complete" : title}</h3>
-          <p className="muted">{subtitle || (done ? "Finished successfully." : "Streaming output…")}</p>
+          <p className="muted">
+            {subtitle || (done ? "Finished successfully." : "Streaming output…")}
+          </p>
         </div>
         <strong>{progress}%</strong>
       </div>
@@ -43,12 +45,11 @@ export function ProgressBody({
 
       {files.length > 0 && (
         <div className="dependency-list">
-          {files.map((f) => (
-            <div key={f.path}>
-              <Badge tone="blue">FILE</Badge>
-              <code>{f.path}</code>
-            </div>
-          ))}
+          <div>
+            <Badge tone="blue">QUEUE</Badge>
+            <code>{files.length} file(s)</code>
+            <span className="dependency-progress">{progress}%</span>
+          </div>
         </div>
       )}
 
