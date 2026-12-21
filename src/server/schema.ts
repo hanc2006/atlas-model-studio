@@ -1,5 +1,46 @@
 import { z } from 'zod'
 
+export const testHfTokenSchema = z.object({
+  hfToken: z.string().optional(),
+})
+
+export const testGithubTokenSchema = z.object({
+  githubToken: z.string().optional(),
+})
+
+export const hfRepoFileSchema = z.object({
+  repoId: z.string().regex(/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/),
+  filePath: safeRepoFileSchema.refine(
+    (p) => /\.(txt|md|rst|json|yaml|yml|toml)$/i.test(p),
+    { message: 'Only text and configuration files can be previewed' },
+  ),
+  allowedRepos: z.array(z.string()).optional(),
+  hfToken: z.string().optional(),
+})
+
+export const hfApiProxySchema = z.object({
+  apiPath: z.string().startsWith('/'),
+  searchParams: z.record(z.string(), z.string()).optional(),
+  owner: z.string().regex(/^[A-Za-z0-9._-]+$/).default('EllaPriest45'),
+  allowedRepos: z.array(z.string()).optional(),
+  hfToken: z.string().optional(),
+})
+
+export const githubTreeSchema = z.object({
+  repo: z.string().regex(/^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/),
+  branch: z.string().regex(/^[A-Za-z0-9._/-]+$/).default('main'),
+  path: z
+    .string()
+    .default('')
+    .refine(
+      (p) => !p || p.split('/').every((seg) => seg !== '.' && seg !== '..'),
+      { message: 'Invalid repository path prefix' },
+    ),
+  catalogId: z.string().optional(),
+  catalogTitle: z.string().optional(),
+  githubToken: z.string().optional(),
+})
+
 const safeRepoFileSchema = z
   .string()
   .min(1)
