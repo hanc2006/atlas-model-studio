@@ -1,8 +1,9 @@
 import { createStore } from "zustand/vanilla";
 import { createContext, useContext, type Dispatch, type SetStateAction } from "react";
 import { useStore } from "zustand";
-import * as demo from "./atlas";
-import { initialBridge, defaultInstallOptions, type BridgeConnection, type RemoteProbe, type InstallOptions, type InstallSnapshot } from "./atlas-bridge";
+import * as atlas from "./atlas";
+import type { ProbeResult } from "@/server/schemas";
+
 export type DialogKind =
   | "recipes"
   | "editor"
@@ -15,49 +16,65 @@ export type DialogKind =
   | "progress"
   | "install"
   | null;
+
 /** `files` are server files a job writes directly, used for downloads from Online search. */
 export type Job = {
   title: string;
   ids: string[];
   modelId: string | null;
-  files: demo.RemoteFile[];
+  files: atlas.RemoteFile[];
 };
+
 export type DialogState = {
   tab: string;
   group: string;
-  draft: demo.Settings;
+  draft: atlas.Settings;
   sources: string[];
   sourceIndex: number;
   sourceView: "form" | "json";
   sourcePreview: boolean;
   error: string;
   verified: string[];
-  exportSelected: demo.Section[];
-  pod: demo.Pod;
+  exportSelected: atlas.Section[];
+  pod: atlas.Pod;
   ssh: string;
   checking: boolean;
   step: number;
   progress: number;
   running: boolean;
   done: boolean;
-  recipe: demo.Recipe;
+  recipe: atlas.Recipe;
   deleting: string | null;
 };
+
 /** Each server has exactly one catalog; servers without a saved one use the default sources. */
-export const sourcesFor = (s: { catalogs: Record<string, demo.Source[]>; podId: string }) =>
-  s.catalogs[s.podId] ?? demo.defaultSources;
-export const filesFor = (s: { serverFiles: Record<string, demo.RemoteFile[]>; podId: string }) =>
-  s.serverFiles[s.podId] ?? demo.serverFiles;
+export const sourcesFor = (s: { catalogs: Record<string, atlas.Source[]>; podId: string }) =>
+  s.catalogs[s.podId] ?? atlas.defaultSources;
+
+/** Returns scanned server files for the active pod (empty until probed or installed). */
+export const filesFor = (s: { serverFiles: Record<string, atlas.RemoteFile[]>; podId: string }) =>
+  s.serverFiles[s.podId] ?? [];
+
 function dialogDefaults(
   state: {
-    settings: demo.Settings;
-    pods: demo.Pod[];
+    settings: atlas.Settings;
+    pods: atlas.Pod[];
     podId: string;
-    edit: demo.Recipe | null;
-    catalogs: Record<string, demo.Source[]>;
+    edit: atlas.Recipe | null;
+    catalogs: Record<string, atlas.Source[]>;
   },
   kind: DialogKind,
 ): DialogState {
+  const emptyPod: atlas.Pod = {
+    id: "",
+    name: "",
+    host: "",
+    port: "22",
+    user: "root",
+    key: "",
+    base: "/workspace",
+  };
+
   return {
     tab: kind === "logs" ? "All" : "Installation",
     group: "H3",
@@ -69,7 +86,7 @@ function dialogDefaults(
     error: "",
     verified: [],
     exportSelected: ["pods", "catalogs", "stacks", "recipes", "paths"],
-    pod: state.pods.find((p) => p.id === state.podId) ?? demo.pods[0]!,
+    pod: state.pods.find((p) => p.id === state.podId) ?? state.pods[0] ?? emptyPod,
     ssh: "",
     checking: false,
     step: 1,
@@ -80,18 +97,14 @@ function dialogDefaults(
     deleting: null,
   };
 }
+
 export type AtlasState = {
-  bridge: BridgeConnection;
-  probes: Record<string, RemoteProbe>;
-  installOptions: InstallOptions;
-  liveInstall: { podId: string; snapshot: InstallSnapshot } | null;
-  installStreamError: string;
-  installStreamRevision: number;
-  models: demo.Model[];
-  assets: demo.Asset[];
-  recipes: demo.Recipe[];
-  pods: demo.Pod[];
-  settings: demo.Settings;
+  probes: Record<string, ProbeResult>;
+  models: atlas.Model[];
+  assets: atlas.Asset[];
+  recipes: atlas.Recipe[];
+  pods: atlas.Pod[];
+  settings: atlas.Settings;
   podId: string;
   dialog: DialogKind;
   comfyPanel: "closed" | "open" | "minimized";
@@ -104,17 +117,17 @@ export type AtlasState = {
   collapsed: boolean;
   view: string;
   notice: string;
-  edit: demo.Recipe | null;
-  remove: demo.Asset | null;
-  bulkRemove: demo.Asset[];
+  edit: atlas.Recipe | null;
+  remove: atlas.Asset | null;
+  bulkRemove: atlas.Asset[];
   job: Job | null;
-  logs: demo.LogEntry[];
+  logs: atlas.LogEntry[];
   /** Catalog sources per server id. */
-  catalogs: Record<string, demo.Source[]>;
+  catalogs: Record<string, atlas.Source[]>;
   /** Fetched repository file lists with their last commit, keyed by repository. */
-  cache: Record<string, demo.RemoteRepo>;
+  cache: Record<string, atlas.RemoteRepo>;
   /** Scanned server files per server id. */
-  serverFiles: Record<string, demo.RemoteFile[]>;
+  serverFiles: Record<string, atlas.RemoteFile[]>;
   ui: DialogState;
   settingsTab: string;
   /** Online detail panel: chosen file, whether a download is also tracked, pending confirmation. */
@@ -122,25 +135,27 @@ export type AtlasState = {
   onlineTrack: boolean;
   onlineConfirm: boolean;
 };
+
 export function createAtlasStore() {
-  const cache = demo.syncSources(demo.defaultSources, {}).cache;
-  const initial = demo.buildCatalog(demo.defaultSources, cache, demo.serverFiles);
+  const initialPods: atlas.Pod[] = [];
+  const initialPodId = "";
+  const initialCatalogs: Record<string, atlas.Source[]> = {};
+  const initialServerFiles: Record<string, atlas.RemoteFile[]> = {};
+  const initialModels = atlas.models.map((m) => ({ ...m, installed: false }));
+  const cache: Record<string, atlas.RemoteRepo> = {};
+  const initial = atlas.buildCatalog(atlas.defaultSources, cache, [], initialModels);
+
   const store = createStore<AtlasState>(() => ({
-    bridge: { ...initialBridge },
     probes: {},
-    installOptions: { ...defaultInstallOptions },
-    liveInstall: null,
-    installStreamError: "",
-    installStreamRevision: 0,
-    models: demo.models,
+    models: initialModels,
     assets: initial.assets,
-    catalogs: {},
+    catalogs: initialCatalogs,
     cache,
-    serverFiles: {},
-    recipes: demo.recipes,
-    pods: demo.pods,
-    settings: demo.settings,
-    podId: "pod4",
+    serverFiles: initialServerFiles,
+    recipes: atlas.recipes,
+    pods: initialPods,
+    settings: atlas.settings,
+    podId: initialPodId,
     dialog: null,
     comfyPanel: "closed",
     comfyFullscreen: false,
@@ -162,11 +177,18 @@ export function createAtlasStore() {
     onlineTrack: true,
     onlineConfirm: false,
     ui: dialogDefaults(
-      { settings: demo.settings, pods: demo.pods, podId: "pod4", edit: null, catalogs: {} },
+      {
+        settings: atlas.settings,
+        pods: initialPods,
+        podId: initialPodId,
+        edit: null,
+        catalogs: initialCatalogs,
+      },
       null,
     ),
   }));
-  // Assets are always derived from the catalog sources, the fetch cache and the server scan.
+
+  // Assets are always derived from the catalog sources, the fetch cache, and the server scan.
   store.subscribe((s, prev) => {
     if (
       s.catalogs !== prev.catalogs ||
@@ -174,49 +196,100 @@ export function createAtlasStore() {
       s.serverFiles !== prev.serverFiles ||
       s.podId !== prev.podId ||
       s.models !== prev.models
-    )
+    ) {
       store.setState({
-        assets: demo.buildCatalog(sourcesFor(s), s.cache, filesFor(s), s.models).assets,
+        assets: atlas.buildCatalog(sourcesFor(s), s.cache, filesFor(s), s.models).assets,
       });
+    }
   });
+
   return store;
 }
+
+/**
+ * Applies a live `ProbeResult` from `probeServerFn` to the store,
+ * populating `probes[podId]` and syncing `serverFiles[podId]` from the remote scan.
+ */
+export function applyProbeResult(store: AtlasStore, podId: string, probe: ProbeResult) {
+  const bytesToMb = (bytes?: number) => (bytes && bytes > 0 ? bytes / (1024 * 1024) : 0);
+
+  const scannedFiles: atlas.RemoteFile[] = [
+    ...probe.remoteModels.map((name) => ({
+      path: `models/diffusion_models/${name}`,
+      size: bytesToMb(probe.remoteModelSizes[name]),
+    })),
+    ...probe.remoteCheckpoints.map((rel) => ({
+      path: `models/checkpoints/${rel}`,
+      size: bytesToMb(probe.remoteCheckpointSizes[rel]),
+    })),
+    ...probe.remoteLoras.map((rel) => ({
+      path: `models/loras/${rel}`,
+      size: bytesToMb(probe.remoteLoraSizes[rel]),
+    })),
+    ...probe.remoteWorkflows.map((rel) => ({
+      path: `user/default/workflows/${rel}`,
+      size: bytesToMb(probe.remoteWorkflowSizes[rel]),
+    })),
+    ...probe.remoteNodes.map((dir) => ({
+      path: `custom_nodes/${dir}`,
+      size: 0,
+    })),
+  ];
+
+  store.setState((s) => ({
+    probes: { ...s.probes, [podId]: probe },
+    serverFiles: { ...s.serverFiles, [podId]: scannedFiles },
+    models: s.models.map((m) => ({
+      ...m,
+      installed: scannedFiles.some((f) => atlas.detectModels(f.path, [m]).ids.includes(m.id)),
+    })),
+  }));
+}
+
 /** Fetches only sources whose last commit changed, then refreshes the import log. */
 export function syncCatalog(store: AtlasStore) {
   const s = store.getState();
-  const result = demo.syncSources(sourcesFor(s), s.cache);
+  const result = atlas.syncSources(sourcesFor(s), s.cache);
   store.setState({
     cache: result.cache,
-    logs: demo.buildCatalog(sourcesFor(s), result.cache, filesFor(s), s.models).logs,
+    logs: atlas.buildCatalog(sourcesFor(s), result.cache, filesFor(s), s.models).logs,
   });
   return result;
 }
-export function saveCatalog(store: AtlasStore, sources: demo.Source[]) {
+
+export function saveCatalog(store: AtlasStore, sources: atlas.Source[]) {
   store.setState((s) => ({ catalogs: { ...s.catalogs, [s.podId]: sources } }));
   return syncCatalog(store);
 }
-export function replaceCatalogs(store: AtlasStore, catalogs: Record<string, demo.Source[]>) {
+
+export function replaceCatalogs(store: AtlasStore, catalogs: Record<string, atlas.Source[]>) {
   store.setState({ catalogs });
   return syncCatalog(store);
 }
+
 /** Forgets the stored commits so the next sync fetches every source again. */
 export function clearCatalogCache(store: AtlasStore) {
   store.setState((s) => ({
     cache: Object.fromEntries(Object.entries(s.cache).map(([k, v]) => [k, { ...v, commit: "" }])),
   }));
 }
+
 export function installAssets(store: AtlasStore, ids: string[]) {
   store.setState((s) => {
     const files = [...filesFor(s)];
-    for (const a of s.assets)
-      if (ids.includes(a.id) && !files.some((f) => f.path.endsWith(`/${a.file}`)))
-        files.push({ path: demo.installPath(a), size: a.mb });
+    for (const a of s.assets) {
+      if (ids.includes(a.id) && !files.some((f) => f.path.endsWith(`/${a.file}`))) {
+        files.push({ path: atlas.installPath(a), size: a.mb });
+      }
+    }
     return { serverFiles: { ...s.serverFiles, [s.podId]: files } };
   });
 }
+
 const fileName = (path: string) => path.split("/").pop() ?? path;
+
 /** Writes files to the server scan, skipping names that are already there. */
-export function installFiles(store: AtlasStore, files: demo.RemoteFile[]) {
+export function installFiles(store: AtlasStore, files: atlas.RemoteFile[]) {
   if (!files.length) return;
   store.setState((s) => {
     const current = filesFor(s);
@@ -229,19 +302,20 @@ export function installFiles(store: AtlasStore, files: demo.RemoteFile[]) {
     };
   });
 }
+
 /**
  * Saves sources that list one more remote file and records that file in the fetch cache, so the
  * derived catalog can resolve it without fetching the repository.
  */
 export function addCatalogFile(
   store: AtlasStore,
-  sources: demo.Source[],
+  sources: atlas.Source[],
   repo: string,
   commit: string,
-  file: demo.RemoteFile,
+  file: atlas.RemoteFile,
 ) {
   store.setState((s) => {
-    const key = demo.repoKey(repo);
+    const key = atlas.repoKey(repo);
     const cached = s.cache[key];
     const files = cached?.files ?? [];
     return {
@@ -256,12 +330,14 @@ export function addCatalogFile(
     };
   });
   const s = store.getState();
-  store.setState({ logs: demo.buildCatalog(sourcesFor(s), s.cache, filesFor(s), s.models).logs });
+  store.setState({ logs: atlas.buildCatalog(sourcesFor(s), s.cache, filesFor(s), s.models).logs });
 }
-export function uninstallAsset(store: AtlasStore, asset: demo.Asset) {
+
+export function uninstallAsset(store: AtlasStore, asset: atlas.Asset) {
   uninstallAssets(store, [asset]);
 }
-export function uninstallAssets(store: AtlasStore, assets: demo.Asset[]) {
+
+export function uninstallAssets(store: AtlasStore, assets: atlas.Asset[]) {
   const files = new Set(assets.filter((a) => a.installed).map((a) => a.file));
   store.setState((s) => ({
     serverFiles: {
@@ -270,13 +346,16 @@ export function uninstallAssets(store: AtlasStore, assets: demo.Asset[]) {
     },
   }));
 }
+
 export function useAtlasStore() {
   const store = useContext(AtlasStoreContext);
   if (!store) throw Error("Atlas store provider is missing.");
   return store;
 }
+
 export type AtlasStore = ReturnType<typeof createAtlasStore>;
 export const AtlasStoreContext = createContext<AtlasStore | null>(null);
+
 export function useAtlasState<K extends keyof AtlasState>(
   key: K,
 ): [AtlasState[K], Dispatch<SetStateAction<AtlasState[K]>>] {
@@ -285,14 +364,16 @@ export function useAtlasState<K extends keyof AtlasState>(
   const value = useStore(store, (state) => state[key]);
   const setter: Dispatch<SetStateAction<AtlasState[K]>> = (next) => {
     const previous = store.getState()[key];
-    const value =
+    const resolved =
       typeof next === "function" ? (next as (v: AtlasState[K]) => AtlasState[K])(previous) : next;
     if (key === "dialog") {
       const state = store.getState();
-      const ui = dialogDefaults(state, value as DialogKind);
-      if (value === "settings") ui.tab = state.settingsTab;
-      store.setState({ dialog: value as DialogKind, ui, settingsTab: "Installation" });
-    } else store.setState({ [key]: value } as Pick<AtlasState, K>);
+      const ui = dialogDefaults(state, resolved as DialogKind);
+      if (resolved === "settings") ui.tab = state.settingsTab;
+      store.setState({ dialog: resolved as DialogKind, ui, settingsTab: "Installation" });
+    } else {
+      store.setState({ [key]: resolved } as Pick<AtlasState, K>);
+    }
   };
   return [value, setter];
 }
@@ -307,11 +388,11 @@ export function useAtlasDialogState<K extends keyof DialogState>(
     value,
     (next) => {
       const previous = store.getState().ui[key];
-      const value =
+      const resolved =
         typeof next === "function"
           ? (next as (v: DialogState[K]) => DialogState[K])(previous)
           : next;
-      store.setState((s) => ({ ui: { ...s.ui, [key]: value } }));
+      store.setState((s) => ({ ui: { ...s.ui, [key]: resolved } }));
     },
   ];
 }
