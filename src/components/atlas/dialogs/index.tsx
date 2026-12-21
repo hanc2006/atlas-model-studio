@@ -1,14 +1,28 @@
 import type { Dispatch, SetStateAction } from "react";
 import type * as atlas from "@/lib/atlas";
 import type { DialogKind, Job } from "@/lib/atlas-store";
-import { ServerDialog } from "./server-dialog";
-import { SetupDialog } from "./setup-dialog";
-import { DownloadProgressDialog } from "./download-progress-dialog";
-import { SettingsDialog } from "./settings-dialog";
+import { InstallModelDialog } from "./install-model-dialog";
 import { RecipesDialog, RecipeEditorDialog } from "./recipes-dialog";
 import { SourcesDialog } from "./sources-dialog";
+import { SettingsDialog } from "./settings-dialog";
+import { ServerDialog } from "./server-dialog";
 import { ExportDialog } from "./export-dialog";
 import { LogsDialog } from "./logs-dialog";
+import { SetupDialog } from "./setup-dialog";
+import { DownloadProgressDialog } from "./download-progress-dialog";
+
+export {
+  InstallModelDialog,
+  RecipesDialog,
+  RecipeEditorDialog,
+  SourcesDialog,
+  SettingsDialog,
+  ServerDialog,
+  ExportDialog,
+  LogsDialog,
+  SetupDialog,
+  DownloadProgressDialog,
+};
 
 export type AtlasDialogsProps = {
   dialog: DialogKind;
@@ -35,53 +49,8 @@ export function AtlasDialogs(p: AtlasDialogsProps) {
   const close = () => p.setDialog(null);
 
   switch (p.dialog) {
-    case "server":
-      return (
-        <ServerDialog
-          close={close}
-          pods={p.pods}
-          setPods={p.setPods}
-          setPodId={p.setPodId}
-          settings={p.settings}
-          notice={p.notice}
-        />
-      );
-    case "setup":
-      return (
-        <SetupDialog
-          close={close}
-          pods={p.pods}
-          podId={p.podId}
-          settings={p.settings}
-          notice={p.notice}
-        />
-      );
-    case "progress":
-      return (
-        <DownloadProgressDialog
-          close={close}
-          job={p.job}
-          pods={p.pods}
-          podId={p.podId}
-          settings={p.settings}
-          complete={p.complete}
-          notice={p.notice}
-        />
-      );
-    case "settings":
-      return (
-        <SettingsDialog
-          close={close}
-          setDialog={p.setDialog}
-          pods={p.pods}
-          podId={p.podId}
-          settings={p.settings}
-          setSettings={p.setSettings}
-          backup={p.backup}
-          applyBackup={p.applyBackup}
-          notice={p.notice}
-        />
-      );
+    case "install":
+      return <InstallModelDialog close={close} start={p.start} />;
     case "recipes":
       return (
         <RecipesDialog
@@ -112,6 +81,31 @@ export function AtlasDialogs(p: AtlasDialogsProps) {
           notice={p.notice}
         />
       );
+    case "settings":
+      return (
+        <SettingsDialog
+          close={close}
+          setDialog={p.setDialog}
+          pods={p.pods}
+          podId={p.podId}
+          settings={p.settings}
+          setSettings={p.setSettings}
+          backup={p.backup}
+          applyBackup={p.applyBackup}
+          notice={p.notice}
+        />
+      );
+    case "server":
+      return (
+        <ServerDialog
+          close={close}
+          pods={p.pods}
+          setPods={p.setPods}
+          setPodId={p.setPodId}
+          settings={p.settings}
+          notice={p.notice}
+        />
+      );
     case "export":
       return (
         <ExportDialog
@@ -124,6 +118,28 @@ export function AtlasDialogs(p: AtlasDialogsProps) {
       );
     case "logs":
       return <LogsDialog close={close} setDialog={p.setDialog} notice={p.notice} />;
+    case "setup":
+      return (
+        <SetupDialog
+          close={close}
+          pods={p.pods}
+          podId={p.podId}
+          settings={p.settings}
+          notice={p.notice}
+        />
+      );
+    case "progress":
+      return (
+        <DownloadProgressDialog
+          close={close}
+          job={p.job}
+          pods={p.pods}
+          podId={p.podId}
+          settings={p.settings}
+          complete={p.complete}
+          notice={p.notice}
+        />
+      );
     default:
       return null;
   }
